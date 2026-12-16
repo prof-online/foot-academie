@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Académie Étoile du Sud – maquette</title>
+<meta name="claude:search" content="Maquette interactive d’un site d’académie de football : page publique, espace parent pour inscrire un enfant et payer l’adhésion et les mensualités (Wave, Orange Money, MTN, carte), et portail propriétaire avec tableau de bord, impayés et validation des inscriptions. Aspect terrain vert et jaune. Les paiements sont simulés.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E3B2B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#F4F6F1;--card:#fff;--ink:#12261D;--mut:#55665C;--pitch:#0E3B2B;--yel:#F7C600;--red:#C8282D;--ok:#1E7A46;--line:#D9E0D8;--tint:#EAF0E8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1913;--card:#13261D;--ink:#EAF1EB;--mut:#9DB0A4;--line:#25402F;--tint:#1A3226;--ok:#4CC380;--red:#FF6B6F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B1913;--card:#13261D;--ink:#EAF1EB;--mut:#9DB0A4;--line:#25402F;--tint:#1A3226;--ok:#4CC380;--red:#FF6B6F;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Barlow,system-ui,sans-serif}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--pitch);color:#fff}
+nav .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logo{font:700 22px "Barlow Condensed",sans-serif;margin-right:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:transparent;border:1.5px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:6px 14px;font:500 14px Barlow,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#12261D;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.note{background:var(--yel);color:#12261D;font-size:13px;text-align:center;padding:4px 10px}
+.hero{background:var(--pitch);color:#fff;position:relative;overflow:hidden;padding:56px 0 64px}
+.hero svg{position:absolute;right:-80px;top:50%;transform:translateY(-50%);width:560px;max-width:90vw;opacity:.16}
+.hero .wrap{position:relative}
+.hero h1{font-size:clamp(46px,9vw,92px);max-width:11ch;font-weight:700}
+.hero p{max-width:46ch;font-size:18px;color:#D5E5DA;margin:16px 0 26px}
+.btn{background:var(--yel);color:#12261D;border:0;border-radius:8px;padding:11px 20px;font:600 16px Barlow,sans-serif;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:14px}
+.btn.dark{background:var(--pitch);color:#fff}
+section{padding:36px 0}
+h2{font-size:34px;margin-bottom:14px}
+h3{font-size:24px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.cats .row b{font:700 26px "Barlow Condensed",sans-serif;min-width:56px;display:inline-block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi b{display:block;font:700 38px "Barlow Condensed",sans-serif}
+.kpi span{color:var(--mut);font-size:14px}
+.kpi.bad b{color:var(--red)}
+.badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--tint);color:var(--ok)}
+.badge.w{background:#FFF1B8;color:#6B5200}.badge.r{background:#FBD9DA;color:#9C1C20}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--mut);font-weight:500}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.f2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal{background:var(--card);border-radius:14px;padding:22px;max-width:400px;width:100%}
+.opt{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.opt input{width:auto}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--pitch);color:#fff;padding:12px 18px;border-radius:10px;z-index:30;max-width:90vw;display:none}
+.mut{color:var(--mut)}
+.steps{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}.steps span{padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);color:var(--mut);font-size:14px}.steps .on{background:var(--pitch);border-color:var(--pitch);color:#fff;font-weight:600}.steps .done{color:var(--ok);border-color:var(--ok)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><div class="logo">Étoile du Sud</div>
+<div class="tabs" role="group" aria-label="Choisir un espace">
+<button data-t="public">Site public</button><button data-t="parent">Espace parent</button><button data-t="owner">Espace propriétaire</button></div></div></nav>
+<div class="note">Maquette : les paiements et les données sont simulés.</div>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<div id="modal"></div>
+<script>
+const S={tab:'public',filter:'all',tarif:{adh:25000,mens:15000},n:10,pay:null,me:null,add:0,wiz:{step:1,p:{lien:'Père'},c:{pied:'Droit',poste:'Milieu'}},
+kids:[
+{id:1,name:'Ismaël Koné',cat:'U12',parent:'Mme Koné',tel:'07 11 22 33 44',poste:'Milieu',status:'actif',dues:[{l:'Adhésion',a:25000,p:1,d:0},{l:'Novembre',a:15000,p:1,d:0},{l:'Décembre',a:15000,p:0,d:0}]},
+{id:2,name:'Yao Brou',cat:'U10',parent:'M. Brou',tel:'05 44 21 90 12',poste:'Gardien',status:'actif',dues:[{l:'Novembre',a:15000,p:1,d:0},{l:'Décembre',a:15000,p:0,d:0}]},
+{id:3,name:'Aboubacar Traoré',cat:'U14',parent:'Mme Traoré',tel:'01 02 33 45 67',poste:'Défenseur',status:'actif',dues:[{l:'Novembre',a:15000,p:1,d:0},{l:'Décembre',a:15000,p:1,d:1}]},
+{id:4,name:'Kévin Assi',cat:'U8',parent:'M. Assi',tel:'07 58 10 22 31',poste:'Attaquant',status:'actif',dues:[{l:'Novembre',a:15000,p:0,d:0},{l:'Décembre',a:15000,p:0,d:0}]},
+{id:5,name:'Fatou Coulibaly',cat:'U12',parent:'Mme Coulibaly',tel:'05 90 17 63 04',poste:'Attaquant',status:'actif',dues:[{l:'Novembre',a:15000,p:1,d:0},{l:'Décembre',a:15000,p:1,d:1}]},
+{id:6,name:'Junior Diallo',cat:'U16',parent:'M. Diallo',tel:'01 70 28 55 19',poste:'Défenseur',status:'actif',dues:[{l:'Novembre',a:15000,p:1,d:0},{l:'Décembre',a:15000,p:1,d:1}]},
+{id:7,name:'Moussa Kouassi',cat:'U10',parent:'M. Kouassi',tel:'07 33 62 18 40',poste:'Milieu',status:'attente',dues:[{l:'Adhésion',a:25000,p:1,d:1}]}
+]};
+const mk=st=>({get:k=>{try{return window[st].getItem(k)}catch(e){return null}},set:(k,v)=>{try{window[st].setItem(k,v)}catch(e){}},del:k=>{try{window[st].removeItem(k)}catch(e){}}});
+const ls=mk('localStorage'),ss=mk('sessionStorage');
+try{const d=JSON.parse(ls.get('acad_data')||'null');if(d&&Array.isArray(d.kids)){S.kids=d.kids;S.tarif=d.tarif||S.tarif;S.n=d.n||S.n;S.me=d.me||null}}catch(e){}
+function save(){ls.set('acad_data',JSON.stringify({kids:S.kids,tarif:S.tarif,n:S.n,me:S.me}))}
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>n.toLocaleString('fr-FR')+' FCFA';
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)}
+function go(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));render();scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+const CATS=[['U8','6–8 ans','Mercredi 15 h'],['U10','9–10 ans','Mercredi 15 h, samedi 9 h'],['U12','11–12 ans','Mardi et jeudi 16 h 30'],['U14','13–14 ans','Mardi, jeudi 16 h 30, samedi 9 h'],['U16','15–16 ans','Lundi, mercredi, vendredi 17 h']];
+function pub(){return `<div class="hero"><svg viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="2"><circle cx="100" cy="100" r="60"/><circle cx="100" cy="100" r="3" fill="#fff"/><path d="M100 0v200M0 100h200"/></svg><div class="wrap"><h1>Chaque grand joueur a commencé ici.</h1><p>Entraînements encadrés par des coachs diplômés, du U8 au U16. Inscrivez votre enfant en ligne et réglez l’adhésion depuis votre téléphone.</p><button class="btn" onclick="go('parent')">Inscrire mon enfant</button></div></div>
+<section><div class="wrap"><h2>Catégories et horaires</h2><div class="card cats">${CATS.map(c=>`<div class="row"><span><b>${c[0]}</b> <span class="mut">${c[1]}</span></span><span>${c[2]}</span></div>`).join('')}</div></div></section>
+<section style="padding-top:0"><div class="wrap"><h2>Tarifs</h2><div class="grid"><div class="kpi"><b>${fmt(S.tarif.adh)}</b><span>Adhésion, une seule fois (maillot et assurance inclus)</span></div><div class="kpi"><b>${fmt(S.tarif.mens)}</b><span>Mensualité, à régler avant le 5 de chaque mois</span></div></div>
+<p class="mut">Paiement par Wave, Orange Money, MTN MoMo ou carte bancaire.</p></div></section>`}
+function due(k,i){const d=k.dues[i];return `<div class="row"><span>${esc(d.l)} <span class="mut">${fmt(d.a)}</span></span>${d.p?'<span class="badge">Payé</span>':`<button class="btn sm" onclick="openPay(${k.id},${i})">Payer</button>`}</div>`}
+const sel=(a,v)=>a.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('');
+const catOf=bd=>{const a=2026-new Date(bd).getFullYear();return a<=8?'U8':a<=10?'U10':a<=12?'U12':a<=14?'U14':a<=16?'U16':'U18'};
+function parent(){if(S.me&&!S.add)return parentDash();
+const w=S.wiz,p=w.p,c=w.c,st=w.step;
+const bar=`<div class="steps">${['Parent','Enfant','Validation'].map((t,i)=>`<span class="${i+1===st?'on':i+1<st?'done':''}">${i+1}. ${t}</span>`).join('')}</div>`;
+let b='';
+if(st===1)b=`<h3>Informations du parent</h3><label for="p_name">Nom et prénoms</label><input id="p_name" autocomplete="name" value="${esc(p.name||'')}"><label for="p_lien">Lien avec l’enfant</label><select id="p_lien">${sel(['Père','Mère','Tuteur'],p.lien)}</select><div class="f2"><div><label for="p_tel">Numéro de téléphone</label><input id="p_tel" inputmode="tel" value="${esc(p.tel||'')}"></div><div><label for="p_prof">Profession</label><input id="p_prof" value="${esc(p.prof||'')}"></div></div><label for="p_lieu">Lieu d’habitation</label><input id="p_lieu" value="${esc(p.lieu||'')}"><p style="margin-top:18px"><button class="btn" onclick="next1()">Continuer</button> <button class="btn ghost" onclick="demo()">Voir un compte de démonstration</button></p>`;
+else if(st===2)b=`<h3>Informations de l’enfant</h3><label for="c_name">Nom et prénoms</label><input id="c_name" value="${esc(c.name||'')}"><div class="f2"><div><label for="c_bd">Date de naissance</label><input id="c_bd" type="date" value="${c.bd||'2015-03-10'}"></div><div><label for="c_h">Taille (cm)</label><input id="c_h" type="number" min="80" max="220" value="${c.h||''}"></div></div><div class="f2"><div><label for="c_pied">Pied fort</label><select id="c_pied">${sel(['Droit','Gauche'],c.pied)}</select></div><div><label for="c_poste">Poste</label><select id="c_poste">${sel(['Gardien','Défenseur','Milieu','Attaquant'],c.poste)}</select></div></div><p style="margin-top:18px"><button class="btn" onclick="next2()">Continuer</button> <button class="btn ghost" onclick="back()">Retour</button></p>`;
+else{const q=S.me||p,r=(a,z)=>`<div class="row"><span class="mut">${a}</span><span>${esc(z)}</span></div>`;b=`<h3>Vérifiez puis validez</h3>${r('Parent',q.name+' ('+q.lien+')')}${r('Téléphone',q.tel)}${r('Habitation',q.lieu)}${r('Profession',q.prof)}${r('Enfant',c.name+' · '+catOf(c.bd))}${r('Né(e) le',new Date(c.bd).toLocaleDateString('fr-FR'))}${r('Taille',c.h+' cm')}${r('Pied fort',c.pied)}${r('Poste',c.poste)}<p>Frais d’adhésion à régler : <b>${fmt(S.tarif.adh)}</b></p><p><button class="btn" onclick="finish()">Valider l’inscription et payer</button> <button class="btn ghost" onclick="back()">Retour</button></p>`}
+return `<section><div class="wrap"><h2>Inscription</h2>${bar}<div class="card">${b}</div></div></section>`}
+function demo(){S.me={name:'Mme Koné',lien:'Mère',tel:'07 11 22 33 44',lieu:'Yopougon, Abidjan',prof:'Commerçante'};render()}
+function back(){if(S.wiz.step===2&&S.me)S.add=0;else S.wiz.step--;render()}
+function next1(){const g=i=>$('#'+i).value.trim();const p={name:g('p_name'),lien:$('#p_lien').value,tel:g('p_tel'),lieu:g('p_lieu'),prof:g('p_prof')};if(!p.name||!p.tel||!p.lieu||!p.prof){toast('Remplissez tous les champs du parent.');return}S.wiz.p=p;S.wiz.step=2;render()}
+function next2(){const c={name:$('#c_name').value.trim(),bd:$('#c_bd').value,h:+$('#c_h').value,pied:$('#c_pied').value,poste:$('#c_poste').value};if(!c.name||!c.bd||c.h<80||c.h>220){toast('Remplissez tous les champs de l’enfant (taille entre 80 et 220 cm).');return}S.wiz.c=c;S.wiz.step=3;render()}
+function finish(){const c=S.wiz.c;if(!S.me)S.me=S.wiz.p;const k={id:++S.n,name:c.name,cat:catOf(c.bd),poste:c.poste,pied:c.pied,h:c.h,parent:S.me.name,tel:S.me.tel,status:'attente',dues:[{l:'Adhésion',a:S.tarif.adh,p:0,d:0}]};S.kids.push(k);S.add=0;S.wiz={step:1,p:{lien:'Père'},c:{pied:'Droit',poste:'Milieu'}};render();openPay(k.id,0)}
+function parentDash(){const mine=S.kids.filter(k=>k.parent===S.me.name);
+const rec=mine.flatMap(k=>k.dues.filter(d=>d.p).map(d=>`<div class="row"><span>${esc(k.name)} – ${esc(d.l)}</span><span class="mut">${fmt(d.a)} · reçu R-${1000+k.id*7+d.a/1000}</span></div>`)).join('')||'<p class="mut">Aucun paiement pour le moment.</p>';
+return `<section><div class="wrap"><h2>Bonjour, ${esc(S.me.name)}</h2>
+${mine.map(k=>`<div class="card"><div class="row" style="padding-top:0"><h3>${esc(k.name)} <span class="mut">${k.cat}</span></h3><span class="badge ${k.status==='actif'?'':'w'}">${k.status==='actif'?'Inscription validée':'En attente de validation'}</span></div>${k.dues.map((d,i)=>due(k,i)).join('')}</div>`).join('')}
+<div class="card"><h3>Inscrire un autre enfant</h3><p class="mut">Frais d’adhésion : ${fmt(S.tarif.adh)}.</p><button class="btn" onclick="S.add=1;S.wiz.step=2;render()">Ajouter un enfant</button></div>
+<div class="card"><h3 style="margin-bottom:8px">Mes reçus</h3>${rec}</div></div></section>`}
+function addKid(){const nm=$('#nm').value.trim(),bd=$('#bd').value;if(!nm||!bd){toast('Indiquez le nom et la date de naissance.');return}
+const age=2026-new Date(bd).getFullYear(),cat=age<=8?'U8':age<=10?'U10':age<=12?'U12':age<=14?'U14':age<=16?'U16':'U18';
+S.kids.push({id:++S.n,name:nm,cat,parent:'Mme Koné',mine:1,status:'attente',dues:[{l:'Adhésion',a:S.tarif.adh,p:0,d:0}]});toast('Dossier envoyé. Réglez l’adhésion pour finaliser.');render()}
+function openPay(id,i){S.pay={id,i};const k=S.kids.find(x=>x.id===id),d=k.dues[i];
+$('#modal').innerHTML=`<div class="ov" onclick="if(event.target===this)closePay()"><div class="modal" role="dialog" aria-modal="true" aria-label="Paiement"><h3>${esc(d.l)} – ${esc(k.name)}</h3><p class="mut" style="margin:6px 0">Montant : <b style="color:var(--ink)">${fmt(d.a)}</b></p>
+${['Wave','Orange Money','MTN MoMo','Carte bancaire'].map((m,j)=>`<label class="opt"><input type="radio" name="m" ${j?'':'checked'}> ${m}</label>`).join('')}
+<label for="ph">Numéro de téléphone</label><input id="ph" inputmode="tel" placeholder="07 00 00 00 00">
+<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" id="go" onclick="confirmPay()">Payer ${fmt(d.a)}</button><button class="btn ghost" onclick="closePay()">Annuler</button></div></div></div>`}
+function closePay(){$('#modal').innerHTML='';S.pay=null}
+function confirmPay(){const b=$('#go');b.textContent='Paiement en cours…';b.disabled=true;setTimeout(()=>{const k=S.kids.find(x=>x.id===S.pay.id),d=k.dues[S.pay.i];d.p=1;d.d=1;closePay();toast('Paiement reçu. Votre reçu est disponible.');render()},900)}
+function ownerDash(){const act=S.kids.filter(k=>k.status==='actif'),all=S.kids;
+const enc=all.reduce((s,k)=>s+k.dues.filter(d=>d.p&&d.d).reduce((a,d)=>a+d.a,0),0);
+const imp=act.filter(k=>k.dues.some(d=>!d.p)),impS=act.reduce((s,k)=>s+k.dues.filter(d=>!d.p).reduce((a,d)=>a+d.a,0),0);
+const att=all.filter(k=>k.status==='attente');
+const list=S.filter==='imp'?imp:all;
+return `<section><div class="wrap"><div class="row" style="padding-top:0"><h2 style="margin:0">Tableau de bord</h2><button class="btn sm ghost" onclick="logout()">Déconnexion</button></div>
+<div class="grid" style="margin-bottom:20px"><div class="kpi"><b>${act.length}</b><span>Académiciens actifs</span></div><div class="kpi"><b>${fmt(enc)}</b><span>Encaissé en décembre</span></div><div class="kpi bad"><b>${fmt(impS)}</b><span>Impayés (${imp.length} familles)</span></div><div class="kpi"><b>${att.length}</b><span>Inscriptions à valider</span></div></div>
+${att.length?`<div class="card"><h3 style="margin-bottom:6px">Inscriptions à valider</h3>${att.map(k=>`<div class="row"><span>${esc(k.name)} <span class="mut">${k.cat} · ${esc(k.poste||'')} · ${esc(k.parent)}</span> ${k.dues[0].p?'<span class="badge">Adhésion payée</span>':'<span class="badge r">Adhésion non payée</span>'}</span><button class="btn sm" onclick="valid(${k.id})">Valider</button></div>`).join('')}</div>`:''}
+<div class="card"><div class="row" style="padding-top:0"><h3>Académiciens</h3><span><button class="btn sm ${S.filter==='all'?'':'ghost'}" onclick="S.filter='all';render()">Tous</button> <button class="btn sm ${S.filter==='imp'?'':'ghost'}" onclick="S.filter='imp';render()">Impayés</button></span></div>
+<div class="tw"><table><tr><th>Nom</th><th>Catégorie</th><th>Poste</th><th>Parent</th><th>Situation</th><th></th></tr>${list.map(k=>{const u=k.dues.filter(d=>!d.p),m=u.reduce((a,d)=>a+d.a,0);return `<tr><td>${esc(k.name)}</td><td>${k.cat}</td><td>${esc(k.poste||'—')}</td><td>${esc(k.parent)}<br><span class="mut">${esc(k.tel||'')}</span></td><td>${u.length?`<span class="badge r">${fmt(m)} dû</span>`:'<span class="badge">À jour</span>'}</td><td>${u.length&&k.status==='actif'?`<button class="btn sm ghost" onclick="toast('Rappel envoyé par SMS à ${esc(k.parent)}.')">Relancer</button>`:''}</td></tr>`}).join('')}</table></div></div>
+<div class="card"><h3>Tarifs</h3><div class="f2"><div><label for="ta">Adhésion (FCFA)</label><input id="ta" type="number" value="${S.tarif.adh}"></div><div><label for="tm">Mensualité (FCFA)</label><input id="tm" type="number" value="${S.tarif.mens}"></div></div><p style="margin-top:14px"><button class="btn dark" onclick="saveT()">Enregistrer les tarifs</button></p></div><div class="card"><h3>Données de démonstration</h3><p class="mut">Supprime les dossiers d’exemple pour repartir d’une base vide.</p><button class="btn ghost" onclick="wipe()">${S.wipe?'Confirmer l’effacement':'Effacer les dossiers de démonstration'}</button></div></div></section>`}
+const b64=u=>btoa(String.fromCharCode(...u)),unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function hp(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,256)))}
+const SEED={u:'admin',n:'Propriétaire',s:'KNkyW9ThOpaxod+mTpGC9A==',h:'pQlRDojcRG4Pn8d02NwALy1TZ2nQgCkDL6kHE3ZIknQ='};
+const acct=()=>{try{return JSON.parse(ls.get('acad_admin'))||SEED}catch(e){return SEED}};
+function owner(){
+if(!ss.get('acad_sess'))return `<section><div class="wrap"><h2>Connexion administrateur</h2><div class="card" style="max-width:460px"><label for="l_u">Identifiant</label><input id="l_u" autocomplete="username" autocapitalize="none"><label for="l_p">Mot de passe</label><input id="l_p" type="password" autocomplete="current-password"><p style="margin-top:16px"><button class="btn" onclick="login()">Se connecter</button> <button class="btn ghost" onclick="resetAdmin()">${S.rst?'Confirmer la réinitialisation':'Mot de passe oublié ?'}</button></p></div></div></section>`;
+if(acct()===SEED)return `<section><div class="wrap"><h2>Choisissez votre mot de passe</h2><div class="card" style="max-width:460px"><p class="mut">Remplacez le mot de passe provisoire avant d’entrer dans l’espace propriétaire.</p><label for="n_p">Nouveau mot de passe (8 caractères minimum)</label><input id="n_p" type="password" autocomplete="new-password"><label for="n_q">Confirmer le mot de passe</label><input id="n_q" type="password" autocomplete="new-password"><p style="margin-top:16px"><button class="btn" onclick="chpw()">Enregistrer</button></p></div></div></section>`;
+return ownerDash()}
+async function login(){const a=acct(),u=$('#l_u').value.trim().toLowerCase(),p=$('#l_p').value;
+if(Date.now()<(S.lock||0)){toast('Trop d’essais. Patientez 30 secondes.');return}
+let ok=false;try{ok=u===a.u&&await hp(p,unb(a.s))===a.h}catch(x){toast('Connexion impossible : ouvrez le site en https.');return}
+if(ok){S.fail=0;ss.set('acad_sess','1');render()}else{S.fail=(S.fail||0)+1;if(S.fail>=5){S.lock=Date.now()+30000;S.fail=0}toast('Identifiant ou mot de passe incorrect.')}}
+async function chpw(){const p=$('#n_p').value;
+if(p.length<8){toast('Le mot de passe doit contenir au moins 8 caractères.');return}
+if(p!==$('#n_q').value){toast('Les deux mots de passe ne correspondent pas.');return}
+try{const sa=crypto.getRandomValues(new Uint8Array(16));ls.set('acad_admin',JSON.stringify({u:'admin',n:SEED.n,s:b64(sa),h:await hp(p,sa)}));toast('Mot de passe enregistré.');render()}catch(x){toast('Enregistrement impossible.')}}
+function logout(){ss.del('acad_sess');render()}
+function resetAdmin(){if(!S.rst){S.rst=1;render();return}ls.del('acad_admin');ss.del('acad_sess');S.rst=0;toast('Mot de passe réinitialisé : utilisez le mot de passe provisoire.');render()}
+function wipe(){if(!S.wipe){S.wipe=1;render();return}S.kids=[];S.me=null;S.wipe=0;toast('Dossiers de démonstration effacés.');render()}
+function valid(id){const k=S.kids.find(x=>x.id===id);k.status='actif';k.dues.push({l:'Décembre',a:S.tarif.mens,p:0,d:0});toast('Inscription validée. La première mensualité est à régler.');render()}
+function saveT(){S.tarif={adh:+$('#ta').value||0,mens:+$('#tm').value||0};toast('Tarifs enregistrés pour les nouvelles inscriptions.');render()}
+function render(){$('#app').innerHTML=S.tab==='public'?pub():S.tab==='parent'?parent():owner();save()}
+go('public');
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
