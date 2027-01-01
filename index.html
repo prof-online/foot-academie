@@ -680,7 +680,7 @@ function pageJournal() {
 function pageParametres() {
   var p = params();
   return tete(L('Paramètres', 'Settings')) + '<form class="carte pile" data-f="params" novalidate><h2>' + L('Le centre', 'The centre') + '</h2>' + champ('nom', L('Nom du centre', 'Centre name'), { val: p.nom }) + '<div class="ch2">' + champ('tel', L('Téléphone', 'Phone'), { val: p.tel }) + champ('adresse', L('Adresse', 'Address'), { val: p.adresse }) + '</div><h2>' + L('Cotisation mensuelle', 'Monthly fee') + '</h2><div class="alerte">' + L('Montant provisoire (10 000 F CFA) : à remplacer par le vôtre.', 'Provisional amount (10,000 F CFA): replace with yours.') + '</div><div class="ch2">' + champ('tarif', L('Montant par mois (F CFA)', 'Amount per month (F CFA)'), { type: 'number', val: p.tarif, min: 0, im: 'numeric' }) + champ('jour', L('Jour limite de paiement (1 à 28)', 'Payment deadline day (1-28)'), { type: 'number', val: p.jourLimite, min: 1 }) + '</div><details><summary>' + L('Montant différent par catégorie (facultatif)', 'Different amount per category (optional)') + '</summary><div class="ch2">' + CATS.map(function (c) { return champ('t_' + c, c, { type: 'number', val: p.tarifs[c] || '', ph: String(p.tarif), min: 0 }); }).join('') + '</div></details><button class="btn or" type="submit">' + L('Enregistrer', 'Save') + '</button></form>' +
-    '<section class="carte pile"><h2>' + L('Données d’exemple', 'Sample data') + '</h2><p class="sous">' + (p.demo ? L('Des exemples sont affichés (mot de passe des parents d’exemple : demo1234, téléphones 07 00 00 00 01 à 07).', 'Samples are shown (sample parents’ password: demo1234, phones 07 00 00 00 01 to 07).') : L('Remplit la plateforme avec quelques enfants fictifs pour la découvrir. Supprimable en un clic.', 'Fills the platform with a few fictional children to explore it. Removable in one click.')) + '</p><button class="btn ' + (p.demo ? 'danger' : 'sec') + '" data-a="demo">' + (p.demo ? L('Supprimer les exemples', 'Remove samples') : L('Remplir avec des exemples', 'Fill with samples')) + '</button></section>';
+    '<section class="carte pile"><h2>' + L('Données d’exemple', 'Sample data') + '</h2><p class="sous">' + (p.demo ? L('Des exemples sont affichés (mot de passe des parents d’exemple : demo1234, téléphones 07 00 00 00 01 à 07 00 00 01 00).', 'Samples are shown (sample parents’ password: demo1234, phones 07 00 00 00 01 to 07 00 00 01 00).') : L('Remplit la plateforme avec quelques enfants fictifs pour la découvrir. Supprimable en un clic.', 'Fills the platform with a few fictional children to explore it. Removable in one click.')) + '</p><button class="btn ' + (p.demo ? 'danger' : 'sec') + '" data-a="demo">' + (p.demo ? L('Supprimer les exemples', 'Remove samples') : L('Remplir avec des exemples', 'Fill with samples')) + '</button></section>';
 }
 function pageCompte(s) {
   return tete(L('Mon compte', 'My account'), esc(s.nom) + ' · ' + L(ROLES[s.role].fr, ROLES[s.role].en)) + '<form class="carte pile" data-f="mdp" novalidate><h2>' + L('Changer mon mot de passe', 'Change my password') + '</h2>' + champ('ancien', L('Mot de passe actuel', 'Current password'), { val: '', type: 'password' }) + champ('nouveau', L('Nouveau mot de passe', 'New password'), { val: '', type: 'password', aide: L('8 caractères minimum.', '8 characters minimum.') }) + '<button class="btn" type="submit">' + L('Enregistrer', 'Save') + '</button></form>';
@@ -689,7 +689,14 @@ function demoRemplir(ids) {
   var now = new Date(), mc = moisDe();
   /* [nom, prénoms du parent, lien, quartier] */
   var fam = [['Koné', 'Awa', 'Mère', 'Cocody'], ['Traoré', 'Ibrahim', 'Père', 'Yopougon'], ['Yao', 'Marie', 'Mère', 'Abobo'], ['Kouassi', 'Serge', 'Père', 'Marcory'], ['Bamba', 'Mariam', 'Mère', 'Koumassi'], ['Ouattara', 'Adama', 'Père', 'Treichville'], ['N\u2019Guessan', 'Clarisse', 'Mère', 'Port-Bouët']];
-  var pr = fam.map(function (x, i) { var id = ids ? ids[i] : uid(); return { id: id, nom: x[0], prenoms: x[1], lien: x[2], ville: x[3], tel: '07 00 00 00 ' + pad(i + 1), email: '', cree: now.toISOString(), mdpH: hacher('demo1234', id), demo: true }; });
+  /* 93 familles de plus, soit 100 au total (en ligne : seulement les 7 premières) */
+  var NOMS = ['Koné', 'Traoré', 'Yao', 'Kouassi', 'Bamba', 'Ouattara', 'N\u2019Guessan', 'Diallo', 'Coulibaly', 'Kouadio', 'Konan', 'Diabaté', 'Touré', 'Cissé', 'Koffi', 'Aka', 'Gnagne', 'Soro', 'Dembélé', 'Fofana', 'Sangaré', 'Brou', 'Tano', 'Zadi', 'Doumbia', 'Kamara', 'Assi', 'Ehouman', 'Kacou', 'Sylla', 'Camara'];
+  var MERES = ['Aïcha', 'Rosine', 'Nadège', 'Fanta', 'Estelle', 'Kadidia', 'Prisca', 'Salimata', 'Viviane', 'Hortense'], PERES = ['Moussa', 'Patrice', 'Souleymane', 'Arsène', 'Lacina', 'Didier', 'Bakary', 'Hervé', 'Youssouf', 'Franck'];
+  var GARCONS = ['Amadou', 'Brice', 'Cheick', 'Daniel', 'Elie', 'Fabrice', 'Gaël', 'Hamed', 'Ismaël', 'Junior', 'Karim', 'Loïc', 'Mohamed', 'Noé', 'Oumar', 'Paul', 'Rayan', 'Samuel', 'Tidiane', 'Wilfried', 'Yannick', 'Abdoul', 'David', 'Emmanuel'], FILLES = ['Awa', 'Bintou', 'Chloé', 'Djénéba', 'Esther', 'Fatim', 'Grâce', 'Inès', 'Maïmouna', 'Nafissatou', 'Ruth', 'Sarah'];
+  var QUARTIERS = ['Cocody', 'Yopougon', 'Abobo', 'Marcory', 'Koumassi', 'Treichville', 'Port-Bouët', 'Adjamé', 'Plateau', 'Bingerville'], POSTES = ['Gardien', 'Défenseur', 'Milieu', 'Attaquant'], AGES = [6, 8, 10, 12, 14, 16, 18];
+  var nFam = ids ? ids.length : 100;
+  for (var f = 7; f < nFam; f++) { var mere = f % 2 === 0; fam.push([NOMS[f % NOMS.length], (mere ? MERES : PERES)[(f >> 1) % 10], mere ? 'Mère' : 'Père', QUARTIERS[(f * 3) % 10]]); }
+  var pr = fam.map(function (x, i) { var id = ids ? ids[i] : uid(); return { id: id, nom: x[0], prenoms: x[1], lien: x[2], ville: x[3], tel: '07 00 00 ' + pad(Math.floor((i + 1) / 100)) + ' ' + pad((i + 1) % 100), email: '', cree: now.toISOString(), mdpH: hacher('demo1234', id), demo: true }; });
   /* [famille, prénom, âge, sexe, poste, mois en retard (0 = à jour)] : 2 enfants par catégorie */
   var def = [
     [0, 'Fatou', 6, 'F', 'Attaquant', 0], [1, 'Seydou', 6, 'M', 'Gardien', 1],
@@ -700,6 +707,11 @@ function demoRemplir(ids) {
     [2, 'Kevin', 16, 'M', 'Attaquant', 0], [4, 'Lassina', 16, 'M', 'Défenseur', 1],
     [5, 'Mamadou', 18, 'M', 'Milieu', 0], [6, 'Josué', 18, 'M', 'Gardien', 2]
   ];
+  /* 1 enfant par nouvelle famille, 2 pour une sur trois ; environ 1 enfant sur 3 a des impayés */
+  for (var g = 7; g < nFam; g++) for (var h = 0; h < (g % 3 === 0 ? 2 : 1); h++) {
+    var n = def.length, fille = n % 5 === 0;
+    def.push([g, (fille ? FILLES : GARCONS)[(n * 5 + h) % (fille ? 12 : 24)], AGES[n % 7], fille ? 'F' : 'M', POSTES[(n + (n >> 2)) % 4], n % 3 === 1 ? 1 + (n % 7) % 3 : 0]);
+  }
   var d0 = new Date(now.getFullYear(), now.getMonth() - 3, 1), debut = moisDe(d0), le = [], lp = [];
   def.forEach(function (x) { var p = pr[x[0]], naiss = isoJ(new Date(now.getFullYear() - x[2], 0, 1)); le.push({ id: uid(), parentId: p.id, nom: p.nom, prenoms: x[1], naissance: naiss, sexe: x[3], poste: x[4], pied: 'Droit', ecole: '', sante: '', urgence: { nom: p.prenoms, tel: p.tel }, photo: '', cat: catAge(naiss), debut: debut, statut: 'actif', cree: d0.toISOString(), demo: true }); });
   var tout = parents().concat(pr); ecrire(K.par, tout); ecrire(K.enf, enfants().concat(le));
@@ -797,7 +809,7 @@ document.addEventListener('click', function (ev) {
       toast(L('Création des exemples…', 'Creating samples…'));
       var ids = [], p = Promise.resolve(); [1, 2, 3, 4, 5, 6, 7].forEach(function (n) { p = p.then(function () { return creerCompte(emailParent('07000000' + pad(n)), 'demo1234').then(function (j) { ids.push(j.uid); }); }); });
       return p.then(function () { demoRemplir(ids); log(L('Données d’exemple ajoutées', 'Sample data added')); return FILE; }).then(function () { rendre(true); });
-    }); if (params().demo) demoSupprimer(); else demoRemplir(); log(params().demo ? L('Données d’exemple ajoutées', 'Sample data added') : L('Données d’exemple supprimées', 'Sample data removed')); return rendre(true);
+    }); if (!EN_LIGNE) try { localStorage.setItem('fa_exemples', params().demo ? 'non' : 'v2-' + moisDe()); } catch (e) {} if (params().demo) demoSupprimer(); else demoRemplir(); log(params().demo ? L('Données d’exemple ajoutées', 'Sample data added') : L('Données d’exemple supprimées', 'Sample data removed')); return rendre(true);
     case 'installer': if (installEv) { installEv.prompt(); installEv = null; var b = document.querySelector('.install'); if (b) b.hidden = true; } return;
   }
 });
@@ -900,7 +912,15 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   APP = document.getElementById('app');
   try { var th = localStorage.getItem('fa_theme'); if (th) document.documentElement.setAttribute('data-theme', th); } catch (e) {}
   document.documentElement.lang = LANG;
-  function demarrer() { if ((!location.hash || location.hash === '#/') && acteur()) location.replace(versEspace()); rendre(); }
+  /* Mode local : les comptes d'exemple sont créés tout seuls (et rafraîchis chaque mois), tant qu'aucune vraie famille n'est inscrite. */
+  function exemplesAuto() {
+    try {
+      var marque = 'v2-' + moisDe(), vu = localStorage.getItem('fa_exemples');
+      if (vu === marque || vu === 'non' || parents().some(function (p) { return !p.demo; })) return;
+      demoSupprimer(); demoRemplir(); localStorage.setItem('fa_exemples', marque);
+    } catch (e) {}
+  }
+  function demarrer() { if (!EN_LIGNE) exemplesAuto(); if ((!location.hash || location.hash === '#/') && acteur()) location.replace(versEspace()); rendre(); }
   if (!EN_LIGNE) demarrer();
   else {
     APP.innerHTML = '<p class="vide">' + L('Chargement…', 'Loading…') + '</p>';
