@@ -947,7 +947,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     try { if (sessionStorage.getItem('fa_ouvert')) return; sessionStorage.setItem('fa_ouvert', '1'); } catch (e) { return; }
     sortir(); setSes(null); if (location.hash && location.hash !== '#/') location.replace('#/');
   }
-  function demarrer() { if (!EN_LIGNE) exemplesAuto(); if ((!location.hash || location.hash === '#/') && acteur()) location.replace(versEspace()); rendre(); }
+  /* Compte propriétaire prêt à l'emploi, mode local seulement. Ce mot de passe est visible dans le code : à changer dans « Mon compte » avant l'usage officiel. */
+  function proprietaireAuto() {
+    var l = equipe(); if (l.some(function (m) { return m.ident === ident('proprietaire'); })) return;
+    var id = uid(); l.push({ id: id, nom: 'Propriétaire', ident: ident('proprietaire'), role: 'proprietaire', mdpH: hacher('Ballon-3095-Foot', id), actif: true, cree: new Date().toISOString() }); ecrire(K.eq, l);
+  }
+  function demarrer() { if (!EN_LIGNE) { proprietaireAuto(); exemplesAuto(); } if ((!location.hash || location.hash === '#/') && acteur()) location.replace(versEspace()); rendre(); }
   accueilNeuf();
   if (!EN_LIGNE) demarrer();
   else {
