@@ -1,4 +1,4 @@
-var C='footacademy-v10',A=['./','index.html','manifest.json','offline.html','foot-192.png','foot-512.png','foot-apple.png'];
+var C='footacademy-v11',A=['./','index.html','foot.webmanifest','offline.html','ballon-192.png','ballon-512.png','ballon-masque.png','ballon-apple.png'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return Promise.all(A.map(function(u){return c.add(u).catch(function(){})}))}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;

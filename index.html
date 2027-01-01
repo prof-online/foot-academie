@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Académie de Football</title><meta name="theme-color" content="#0E5A3A"><meta name="description" content="Inscrivez votre enfant au centre de formation de football et suivez ses progrès."><link rel="manifest" href="manifest.json"><link rel="icon" href="foot-192.png"><link rel="apple-touch-icon" href="foot-apple.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>:root{--vert:#0E5A3A;--vert2:#08382A;--vertl:#E3F1E8;--craie:#F4F5EF;--encre:#10231A;--gris:#5F6F66;--ligne:#DDE3DA;--blanc:#fff;--or:#F26B1D;--orl:#FDEBDD;--ok:#1F8A4C;--okl:#E1F3E7;--wr:#B7791F;--wrl:#FBF1DA;--ko:#C0392B;--kol:#FBE6E3;--sh:0 1px 2px rgba(16,35,26,.06),0 4px 14px rgba(16,35,26,.05);--r:14px;--fh:'Outfit',system-ui,sans-serif;--fb:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Académie de Football</title><meta name="theme-color" content="#0E5A3A"><meta name="description" content="Inscrivez votre enfant au centre de formation de football et suivez ses progrès."><link rel="manifest" href="foot.webmanifest"><link rel="icon" href="ballon-192.png"><link rel="apple-touch-icon" href="ballon-apple.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>:root{--vert:#0E5A3A;--vert2:#08382A;--vertl:#E3F1E8;--craie:#F4F5EF;--encre:#10231A;--gris:#5F6F66;--ligne:#DDE3DA;--blanc:#fff;--or:#F26B1D;--orl:#FDEBDD;--ok:#1F8A4C;--okl:#E1F3E7;--wr:#B7791F;--wrl:#FBF1DA;--ko:#C0392B;--kol:#FBE6E3;--sh:0 1px 2px rgba(16,35,26,.06),0 4px 14px rgba(16,35,26,.05);--r:14px;--fh:'Outfit',system-ui,sans-serif;--fb:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
 :root[data-theme=dark]{--craie:#0C1712;--blanc:#14251C;--encre:#E8EFE9;--gris:#9DB0A5;--ligne:#25392E;--vertl:#15382A;--orl:#3A2415;--okl:#12301F;--wrl:#352A12;--kol:#3A1B17;--vert:#2DA566;--vert2:#0A1F16;--sh:none}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--craie);color:var(--encre);font:16px/1.5 var(--fb)}
@@ -942,7 +942,13 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       demoSupprimer(); demoRemplir(); localStorage.setItem('fa_exemples', marque);
     } catch (e) {}
   }
+  /* Chaque nouvelle ouverture de l'application revient à la page d'accueil, sans session ouverte. Actualiser la page ne déconnecte pas. */
+  function accueilNeuf() {
+    try { if (sessionStorage.getItem('fa_ouvert')) return; sessionStorage.setItem('fa_ouvert', '1'); } catch (e) { return; }
+    sortir(); setSes(null); if (location.hash && location.hash !== '#/') location.replace('#/');
+  }
   function demarrer() { if (!EN_LIGNE) exemplesAuto(); if ((!location.hash || location.hash === '#/') && acteur()) location.replace(versEspace()); rendre(); }
+  accueilNeuf();
   if (!EN_LIGNE) demarrer();
   else {
     APP.innerHTML = '<p class="vide">' + L('Chargement…', 'Loading…') + '</p>';
