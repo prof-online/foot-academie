@@ -91,6 +91,9 @@ svg.gr{width:100%;height:auto;display:block}svg.gr text{font-size:11px;fill:var(
 .retour[hidden]{display:none}
 @media(min-width:861px){body.avec-lat .retour{left:264px}}
 .drapeau{width:24px;height:16px;display:block;border-radius:2px}.outils button.lg{display:flex;align-items:center;justify-content:center;opacity:.55}.outils button.lg[aria-pressed=true]{opacity:1;box-shadow:inset 0 0 0 2px var(--or)}
+.pub:not(.sombre)>.nav{background:var(--vert2);color:#fff}.pub:not(.sombre)>.nav .btn.sec{color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+.prix .tb{max-width:100%}.prix table{min-width:0;width:100%}.prix th,.prix td{padding:8px 6px;white-space:normal}
+.logoimg{height:40px;width:40px;object-fit:contain;border-radius:6px}.insc.large{max-width:1000px}.club h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#qr img,#qr canvas{background:#fff;padding:8px}
 .recu{border:2px dashed var(--ligne);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:8px;background:var(--blanc)}
 .install{position:fixed;right:12px;bottom:14px;z-index:80;background:var(--vert2);color:#fff;border-radius:999px;padding:4px 4px 4px 12px;display:flex;gap:8px;align-items:center;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .install[hidden]{display:none}body:has(.install:not([hidden])) .pieds{padding-bottom:76px}
@@ -149,9 +152,12 @@ function telOk(v) { return String(v || '').replace(/\D/g, '').replace(/^225/, ''
 /* ====== SERVEUR (Supabase) ======
    Collez ici l'adresse et la clé PUBLIQUE de votre projet. Vides = mode local (données sur cet appareil).
    Ne collez JAMAIS la clé secrète / service_role. */
-var SERVEUR = { url: '', cle: '', domaine: 'academie-foot.ci' };
-var EN_LIGNE = !!(SERVEUR.url && SERVEUR.cle);
+var SERVEUR = { url: 'https://eazuxzewiesujnwqobhd.supabase.co', cle: 'sb_publishable_yAcwq1jQ3Yql99XISjmQ7A_jY-8QY5Q', domaine: 'academie-foot.ci' };
+/* Ajoutez ?demo=1 à l'adresse du site pour la démonstration (100 familles fictives, sans serveur). */
+var EN_LIGNE = !!(SERVEUR.url && SERVEUR.cle) && !/[?&]demo\b/.test(location.search);
 var COLS = { fa_parents: 'parents', fa_enfants: 'enfants', fa_paiements: 'paiements', fa_equipe: 'equipe', fa_presences: 'presences', fa_evals: 'evals', fa_seances: 'seances', fa_matchs: 'matchs', fa_annonces: 'annonces', fa_journal: 'journal', fa_params: 'params' };
+var CLUB = null, CODE = '';
+try { CODE = (new URLSearchParams(location.search).get('c') || localStorage.getItem('fa_club') || '').toLowerCase().replace(/[^a-z0-9]/g, ''); } catch (e) {}
 var MEM = {}, FILE = Promise.resolve(), JETON = null, PROPRIO = true, SALE = false, OCCUPE = false, VERSION = 0;
 try { JETON = JSON.parse(localStorage.getItem('fa_srv')); } catch (e) {}
 function garderJeton(j) { JETON = j; try { if (j) localStorage.setItem('fa_srv', JSON.stringify(j)); else localStorage.removeItem('fa_srv'); } catch (e) {} }
@@ -167,8 +173,8 @@ function frais() {
   if (!JETON || Date.now() < JETON.fin - 60000) return Promise.resolve();
   return appel('/auth/v1/token?grant_type=refresh_token', { m: 'POST', jeton: null, corps: { refresh_token: JETON.refresh_token } }).then(function (d) { garderJeton(session(d)); }, function (e) { if (e.statut >= 400 && e.statut < 500) garderJeton(null); else throw e; });
 }
-function emailParent(tel) { return String(tel).replace(/\D/g, '').replace(/^225/, '') + '@parents.' + SERVEUR.domaine; }
-function emailStaff(v) { return ident(v).normalize('NFD').replace(/[^a-z0-9._-]/g, '') + '@equipe.' + SERVEUR.domaine; }
+function emailParent(tel) { return String(tel).replace(/\D/g, '').replace(/^225/, '') + '@' + CLUB.code + '.parents.' + SERVEUR.domaine; }
+function emailStaff(v) { return ident(v).normalize('NFD').replace(/[^a-z0-9._-]/g, '') + '@' + CLUB.code + '.equipe.' + SERVEUR.domaine; }
 function connecter(email, mdp) { return appel('/auth/v1/token?grant_type=password', { m: 'POST', jeton: null, corps: { email: email, password: mdp } }).then(session); }
 /* crée un compte, ou s'y connecte s'il existe déjà avec ce mot de passe */
 function creerCompte(email, mdp) {
@@ -208,7 +214,7 @@ function depuisMem(col, d) {
 }
 function envoyer(col, v) {
   var avant = MEM[col] || {}, apres = enLignes(col, v), neufs = [], modifs = [], suppr = [], mem = {};
-  Object.keys(apres).forEach(function (id) { var j = canon(apres[id].data); mem[id] = j; var l = { col: col, id: id, parent: apres[id].parent, data: apres[id].data }; if (!(id in avant)) neufs.push(l); else if (avant[id] !== j) modifs.push(l); });
+  Object.keys(apres).forEach(function (id) { var j = canon(apres[id].data); mem[id] = j; var l = { club: CLUB.id, col: col, id: id, parent: apres[id].parent, data: apres[id].data }; if (!(id in avant)) neufs.push(l); else if (avant[id] !== j) modifs.push(l); });
   Object.keys(avant).forEach(function (id) { if (!(id in apres)) { if (col === 'journal') mem[id] = avant[id]; else suppr.push(id); } });
   MEM[col] = mem;
   if (!neufs.length && !modifs.length && !suppr.length) return;
@@ -216,18 +222,25 @@ function envoyer(col, v) {
   FILE = FILE.then(frais).then(function () {
     var p = Promise.resolve();
     if (neufs.length) p = p.then(function () { return appel('/rest/v1/fa_docs', { m: 'POST', corps: neufs, prefer: 'return=minimal' }); });
-    if (modifs.length) p = p.then(function () { return appel('/rest/v1/fa_docs?on_conflict=col,id', { m: 'POST', corps: modifs, prefer: 'resolution=merge-duplicates,return=minimal' }); });
-    suppr.forEach(function (id) { p = p.then(function () { return appel('/rest/v1/fa_docs?col=eq.' + col + '&id=eq.' + encodeURIComponent(id), { m: 'DELETE' }); }); });
+    if (modifs.length) p = p.then(function () { return appel('/rest/v1/fa_docs?on_conflict=club,col,id', { m: 'POST', corps: modifs, prefer: 'resolution=merge-duplicates,return=minimal' }); });
+    suppr.forEach(function (id) { p = p.then(function () { return appel('/rest/v1/fa_docs?club=eq.' + CLUB.id + '&col=eq.' + col + '&id=eq.' + encodeURIComponent(id), { m: 'DELETE' }); }); });
     return p;
   }).catch(function (e) { toast(L('Non enregistré sur le serveur : ', 'Not saved on the server: ') + e.message); return tirer().then(function () { rendre(true); }, function () {}); });
 }
 function tirer() {
-  var tout = [], v = VERSION;
-  function page(n) { return appel('/rest/v1/fa_docs?select=col,id,data&order=col,id&limit=1000&offset=' + n).then(function (l) { tout = tout.concat(l); return l.length === 1000 ? page(n + 1000) : null; }); }
-  return frais().then(function () { return page(0); }).then(function () { return appel('/rest/v1/rpc/fa_a_proprietaire', { m: 'POST', corps: {} }); }).then(function (a) {
+  var tout = [], v = VERSION, club = null;
+  function page(n) { return appel('/rest/v1/fa_docs?club=eq.' + club.id + '&select=col,id,data&order=col,id&limit=1000&offset=' + n).then(function (l) { tout = tout.concat(l); return l.length === 1000 ? page(n + 1000) : null; }); }
+  function vide() { var m = {}; Object.keys(COLS).forEach(function (k) { m[COLS[k]] = {}; }); return m; }
+  if (!CODE) { CLUB = null; MEM = vide(); return Promise.resolve(false); }
+  return chercherClub(CODE).then(function (c) {
+    club = c; if (!c) return;
+    try { localStorage.setItem('fa_club', c.code); } catch (e) {}
+    return frais().then(function () { return JETON && c.statut === 'actif' ? page(0) : null; }).then(function () { return JETON && SES && SES.t === 'staff' ? appel('/rest/v1/fa_clubs?select=relance,abonnement&id=eq.' + c.id).then(function (l) { S.abo = l[0] || null; }) : null; });
+  }).then(function () {
     if (v !== VERSION) return false; /* une écriture a eu lieu pendant la lecture : on recommencera */
-    var m = {}; Object.keys(COLS).forEach(function (k) { m[COLS[k]] = {}; }); tout.forEach(function (l) { (m[l.col] = m[l.col] || {})[l.id] = canon(nettoyer(l.data)); });
-    var change = JSON.stringify(m) !== JSON.stringify(MEM) || a !== PROPRIO; MEM = m; PROPRIO = a; return change;
+    var m = vide(); tout.forEach(function (l) { (m[l.col] = m[l.col] || {})[l.id] = canon(nettoyer(l.data)); });
+    if (club && !m.params.p) m.params.p = canon(club.params || { nom: club.nom });
+    var change = canon(m) !== canon(MEM) || canon(club) !== canon(CLUB); MEM = m; CLUB = club; return change;
   });
 }
 function actualiser() {
@@ -239,8 +252,8 @@ function tache(p) {
   if (OCCUPE) return; OCCUPE = true; document.body.style.cursor = 'progress';
   return p().catch(function (e) { toast(L('Erreur : ', 'Error: ') + e.message); }).then(function () { OCCUPE = false; document.body.style.cursor = ''; });
 }
-function entrer(t, j) { garderJeton(j); MEM = {}; return tirer().then(function () { setSes({ t: t, id: j.uid }); }); }
-function sortir() { if (!EN_LIGNE) return; if (JETON) appel('/auth/v1/logout', { m: 'POST' }).catch(function () {}); garderJeton(null); MEM = {}; tirer().catch(function () {}); }
+function entrer(t, j) { garderJeton(j); MEM = {}; return tirer().then(function () { setSes({ t: t, id: j.uid }); return t === 'staff' ? appel('/rest/v1/fa_clubs?select=relance,abonnement&id=eq.' + CLUB.id).then(function (l) { S.abo = l[0] || null; }) : null; }); }
+function sortir() { if (!EN_LIGNE) return; if (JETON) appel('/auth/v1/logout', { m: 'POST' }).catch(function () {}); garderJeton(null); MEM = {}; S.abo = null; tirer().then(function () { rendre(true); }, function () {}); }
 function connexion(nom, f) {
   var staff = nom === 'login-staff';
   return tache(function () {
@@ -257,7 +270,7 @@ function connexion(nom, f) {
 var K = { par: 'fa_parents', enf: 'fa_enfants', pay: 'fa_paiements', eq: 'fa_equipe', pre: 'fa_presences', ev: 'fa_evals', sea: 'fa_seances', mat: 'fa_matchs', ann: 'fa_annonces', jr: 'fa_journal', prm: 'fa_params', ses: 'fa_session' };
 var CATS = ['U7', 'U9', 'U11', 'U13', 'U15', 'U17', 'U19'];
 var POSTES = [['Gardien', 'Goalkeeper'], ['Défenseur', 'Defender'], ['Milieu', 'Midfielder'], ['Attaquant', 'Forward']];
-var MOYENS = [
+var MOYENS_BASE, MOYENS = MOYENS_BASE = [
   { id: 'orange', nom: 'Orange Money', pre: 'OM-', col: '#FF7900', ab: 'OM' },
   { id: 'wave', nom: 'Wave', pre: 'WV-', col: '#1DC8FF', ab: 'W' },
   { id: 'mtn', nom: 'MTN MoMo', pre: 'MT-', col: '#E0A800', ab: 'MTN' },
@@ -274,7 +287,7 @@ var ROLES = {
 };
 function params() {
   var p = lire(K.prm, {}) || {};
-  return { nom: p.nom || 'Académie de Football', tel: p.tel || '', adresse: p.adresse || '', tarif: p.tarif == null ? 10000 : p.tarif, tarifs: p.tarifs || {}, jourLimite: p.jourLimite == null ? 5 : p.jourLimite, demo: !!p.demo };
+  return { premiers: p.premiers || {}, premier: p.premier == null ? '' : p.premier, logo: p.logo || '', moyens: p.moyens || [], nom: p.nom || 'Académie de Football', tel: p.tel || '', adresse: p.adresse || '', tarif: p.tarif == null ? 10000 : p.tarif, tarifs: p.tarifs || {}, jourLimite: p.jourLimite == null ? 5 : p.jourLimite, demo: !!p.demo };
 }
 function majParams(f) { var p = params(); f(p); ecrire(K.prm, p); }
 function parents() { return lire(K.par, []); }
@@ -291,8 +304,18 @@ function ini(a, b) { return ((a || '?').charAt(0) + (b || '').charAt(0)).toUpper
 function age(naiss) { if (!naiss) return 0; var n = new Date(naiss), t = new Date(), a = t.getFullYear() - n.getFullYear(); if (t.getMonth() < n.getMonth() || (t.getMonth() === n.getMonth() && t.getDate() < n.getDate())) a--; return a; }
 function catAge(naiss) { var a = age(naiss); return a <= 6 ? 'U7' : a <= 8 ? 'U9' : a <= 10 ? 'U11' : a <= 12 ? 'U13' : a <= 14 ? 'U15' : a <= 16 ? 'U17' : 'U19'; }
 function tarifDe(e) { var p = params(); return +(p.tarifs[e.cat] || p.tarif) || 0; }
+/* Premier versement (mois d'inscription) puis cotisation mensuelle. Champ vide = même prix que les autres mois. */
+function premierDe(cat) { var p = params(), v = p.premiers[cat]; return v != null && v !== '' ? +v : p.premier !== '' ? +p.premier : tarifDe({ cat: cat }); }
+function prixDu(e, m) { return m === (e.debut || moisDe()) ? premierDe(e.cat) : tarifDe(e); }
+function tableauPrix() {
+  var ages = { U7: '4–6', U9: '7–8', U11: '9–10', U13: '11–12', U15: '13–14', U17: '15–16', U19: '17–19' };
+  return '<section class="carte pile prix"><h2>' + L('Nos prix', 'Our prices') + ' · ' + esc(tr(params().nom)) + '</h2><div class="tb"><table><thead><tr><th>' + L('Catégorie', 'Category') + '</th><th>' + L('À l’inscription', 'On enrolment') + '</th><th>' + L('Puis par mois', 'Then monthly') + '</th></tr></thead><tbody>' + CATS.map(function (c) { return '<tr><td><b>' + c + '</b><br><span class="petit sous">' + ages[c] + L(' ans', ' yrs') + '</span></td><td>' + fcfa(premierDe(c)) + '</td><td>' + fcfa(tarifDe({ cat: c })) + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+}
+function totalDu(e, mois) { return (mois || impayesDe(e)).reduce(function (t, m) { return t + prixDu(e, m); }, 0); }
 function moisEntre(debut, fin) { var o = [], p = debut.split('-'), y = +p[0], m = +p[1], q = fin.split('-'); while (y < +q[0] || (y === +q[0] && m <= +q[1])) { o.push(y + '-' + pad(m)); m++; if (m > 12) { m = 1; y++; } } return o; }
 function moisPayes(eid) { var o = {}; paiements().forEach(function (p) { if (p.enfantId === eid && p.st === 'ok') o[p.mois] = p; }); return o; }
+function enValidation(eid) { var o = {}; paiements().forEach(function (p) { if (p.enfantId === eid && p.st === 'attente') o[p.mois] = 1; }); return o; }
+function consigne(m, montant) { return '<div class="alerte">' + L('Envoyez ', 'Send ') + '<b>' + fcfa(montant) + '</b>' + L(' par ', ' by ') + esc(m.nom) + L(' au numéro ', ' to number ') + '<b>' + esc(m.numero) + '</b>' + (m.titulaire ? ' (' + esc(m.titulaire) + ')' : '') + L(', puis indiquez ci-dessous la référence reçue par SMS. Le club validera votre paiement.', ', then enter below the reference received by SMS. The club will confirm your payment.') + '</div>'; }
 function moisDus(e) { if (e.statut === 'archive') return []; return moisEntre(e.debut || moisDe(), moisDe()); }
 function impayesDe(e) { var pay = moisPayes(e.id); return moisDus(e).filter(function (m) { return !pay[m]; }); }
 function etatPay(e) {
@@ -320,12 +343,13 @@ function staffCourant() { var a = acteur(); return a && a.t === 'staff' ? a.s : 
 function parentCourant() { var a = acteur(); return a && a.t === 'parent' ? a.p : null; }
 
 /* ====== Paiement (simulé) ====== */
-function encaisser(e, mois, moyenId, tel, par) {
+function encaisser(e, mois, moyenId, tel, par, tx) {
+  var declare = EN_LIGNE && par === 'parent';
   var lot = moyenDe(moyenId).pre + String(Date.now()).slice(-6), tous = paiements(), now = new Date().toISOString(), m = moyenDe(moyenId);
-  mois.forEach(function (mm) { tous.push({ id: uid(), enfantId: e.id, parentId: e.parentId, mois: mm, montant: tarifDe(e), moyen: par === 'especes' ? L('Espèces', 'Cash') : m.nom, tel: tel || '', ref: lot, date: now, st: 'ok', par: par === 'especes' ? (staffCourant() ? staffCourant().id : '') : 'parent', mode: par === 'especes' ? 'especes' : 'mobile' }); });
+  mois.forEach(function (mm) { tous.push({ id: uid(), enfantId: e.id, parentId: e.parentId, mois: mm, montant: prixDu(e, mm), moyen: par === 'especes' ? L('Espèces', 'Cash') : m.nom, tel: tel || '', ref: lot, date: now, st: declare ? 'attente' : 'ok', tx: tx || '', par: par === 'especes' ? (staffCourant() ? staffCourant().id : '') : 'parent', mode: par === 'especes' ? 'especes' : 'mobile' }); });
   ecrire(K.pay, tous); return lot;
 }
-function lotsDe(f) { var o = {}, l = []; paiements().filter(f).forEach(function (p) { var k = p.ref + p.enfantId; if (!o[k]) { o[k] = { ref: p.ref, enfantId: p.enfantId, parentId: p.parentId, date: p.date, moyen: p.moyen, mois: [], montant: 0 }; l.push(o[k]); } o[k].mois.push(p.mois); o[k].montant += p.montant; }); return l.sort(function (a, b) { return b.date < a.date ? -1 : 1; }); }
+function lotsDe(f) { var o = {}, l = []; paiements().filter(function (p) { return p.st === 'ok' && f(p); }).forEach(function (p) { var k = p.ref + p.enfantId; if (!o[k]) { o[k] = { ref: p.ref, enfantId: p.enfantId, parentId: p.parentId, date: p.date, moyen: p.moyen, mois: [], montant: 0 }; l.push(o[k]); } o[k].mois.push(p.mois); o[k].montant += p.montant; }); return l.sort(function (a, b) { return b.date < a.date ? -1 : 1; }); }
 
 /* ====== Graphiques ====== */
 function courbe(lab, val, max) {
@@ -354,7 +378,7 @@ var ICO = {
 function ico(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICO[n] || ICO.home) + '</svg>'; }
 var BALLON = '<svg aria-hidden="true" viewBox="0 0 512 512"><path d="M256 24 456 88v164c0 118-82 196-200 236C138 448 56 370 56 252V88Z" fill="#0F5A3A" stroke="#F26A1B" stroke-width="20" stroke-linejoin="round"/><path d="M256 62 420 114v136c0 96-64 160-164 198-100-38-164-102-164-198V114Z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path fill="#F26A1B" d="m256 88 12 25 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4z"/><circle cx="256" cy="286" r="108" fill="#fff"/><path fill="#10231A" d="m256 244 40 29-15 47h-50l-15-47z"/><path stroke="#10231A" stroke-width="10" stroke-linecap="round" fill="none" d="M256 244v-64M296 273l60-20M281 320l37 52M231 320l-37 52M216 273l-60-20"/><circle cx="256" cy="286" r="108" fill="none" stroke="#10231A" stroke-width="10"/></svg>';
 var S = { modal: null, insc: null, erreur: {}, pile: [location.hash || '#/'], filtre: {}, ouvert: {} };
-function logo(couleur) { return '<a class="logo" href="#/">' + BALLON + '<span>' + esc(tr(params().nom)) + '</span></a>'; }
+function logo(couleur) { return '<a class="logo" href="#/">' + logoClub() + '<span>' + esc(tr(params().nom)) + '</span></a>'; }
 var DRAPEAUX = {
   fr: '<svg class="drapeau" viewBox="0 0 30 20" aria-hidden="true"><path fill="#0055A4" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#EF4135" d="M20 0h10v20H20z"/></svg>',
   en: '<svg class="drapeau" viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#C8102E" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#C8102E" stroke-width="8" d="M30 0v40M0 20h60"/></svg>'
@@ -382,7 +406,7 @@ function recuHTML(lot) {
   var e = enfantDe(lot.enfantId), pa = params();
   return '<article class="recu"><div class="ligne entre"><b style="font-family:var(--fh);font-size:22px">' + L('Reçu de paiement', 'Payment receipt') + '</b><span class="badge b-ok">N° ' + esc(lot.ref) + '</span></div>' +
     '<dl class="recap"><div><dt>' + L('Centre', 'Centre') + '</dt><dd>' + esc(tr(pa.nom)) + '</dd></div><div><dt>' + L('Enfant', 'Child') + '</dt><dd>' + esc(nomE(e)) + '</dd></div><div><dt>' + L('Mois payés', 'Months paid') + '</dt><dd>' + lot.mois.map(moisLib).join(', ') + '</dd></div><div><dt>' + L('Moyen', 'Method') + '</dt><dd>' + esc(tr(lot.moyen)) + '</dd></div><div><dt>Date</dt><dd>' + dateLib(lot.date) + '</dd></div><div class="tot"><dt>' + L('Montant', 'Amount') + '</dt><dd>' + fcfa(lot.montant) + '</dd></div></dl>' +
-    '<p class="aide">' + L('Paiement non remboursable. Version de démonstration : aucun argent n’est réellement prélevé.', 'Non-refundable payment. Demo version: no money is actually charged.') + '</p><button class="btn sec no-print" data-a="imprimer">' + L('Imprimer ou enregistrer en PDF', 'Print or save as PDF') + '</button></article>';
+    '<p class="aide">' + (EN_LIGNE ? L('Paiement validé par le club. Non remboursable.', 'Payment confirmed by the club. Non-refundable.') : L('Paiement non remboursable. Version de démonstration : aucun argent n’est réellement prélevé.', 'Non-refundable payment. Demo version: no money is actually charged.')) + '</p><button class="btn sec no-print" data-a="imprimer">' + L('Imprimer ou enregistrer en PDF', 'Print or save as PDF') + '</button></article>';
 }
 
 /* ====== Pages publiques ====== */
@@ -392,7 +416,7 @@ function vueAccueil() {
     '<section class="hero"><div class="hero-c"><h1>' + L('Le talent se travaille', 'Talent is built') + '</h1><p>' + L('Inscrivez votre enfant en quelques minutes et suivez ses progrès : présences, évaluations, matchs et paiements, depuis votre téléphone.', 'Enrol your child in minutes and follow their progress: attendance, assessments, matches and payments, from your phone.') + '</p>' +
     '<div class="ligne"><a class="btn or" href="#/inscription">' + L('Inscrire mon enfant', 'Enrol my child') + '</a><button class="btn sec" data-a="modal" data-v="parent" style="color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)">' + L('Espace parents', 'Parent area') + '</button></div>' +
     '<p class="aide" style="color:#BFD6C8">' + L('Paiement mensuel par Mobile Money. Accès immédiat après l’inscription.', 'Monthly Mobile Money payment. Immediate access after enrolment.') + '</p></div></section>' +
-    '<footer class="pieds"><span>' + esc(tr(p.nom)) + (p.tel ? ' · ' + esc(p.tel) : '') + (p.adresse ? ' · ' + esc(p.adresse) : '') + '</span><span><a href="#/conditions">' + L('Conditions', 'Terms') + '</a> · <button class="btn petit neutre" data-a="modal" data-v="staff" style="min-height:30px">' + L('Espace équipe', 'Team area') + '</button></span></footer>' + modale() + '</div>';
+    '<footer class="pieds"><span>' + esc(tr(p.nom)) + (p.tel ? ' · ' + esc(p.tel) : '') + (p.adresse ? ' · ' + esc(p.adresse) : '') + '</span><span><a href="#/conditions">' + L('Conditions', 'Terms') + '</a> · <button class="btn petit neutre" data-a="modal" data-v="staff" style="min-height:30px">' + L('Espace équipe', 'Team area') + '</button>' + (EN_LIGNE ? ' · <button class="btn petit neutre" data-a="x-changer" style="min-height:30px">' + L('Changer de club', 'Change club') + '</button>' : '') + '</span></footer>' + modale() + '</div>';
 }
 function vueConditions() {
   return '<div class="pub"><header class="nav">' + logo() + '<a class="btn sec petit" href="#/">' + L('Accueil', 'Home') + '</a></header><main class="insc"><h1>' + L('Conditions d’utilisation', 'Terms of use') + '</h1><p class="alerte">' + L('Texte provisoire : à faire relire par un juriste avant tout lancement.', 'Provisional text: have it reviewed by a lawyer before launch.') + '</p>' +
@@ -435,8 +459,14 @@ function etapeEnfant() {
     '<label class="case"><input type="checkbox" name="cgu"' + (I.f.cgu ? ' checked' : '') + '><span>' + L('J’accepte les <a href="#/conditions" target="_blank">conditions</a> et j’autorise mon enfant à participer aux activités du centre. *', 'I accept the <a href="#/conditions" target="_blank">terms</a> and allow my child to take part in the centre’s activities. *') + '</span></label><p class="err" style="color:var(--ko);font-size:14px">' + esc(S.erreur.cgu || '') + '</p></fieldset>';
 }
 function etapePaiement() {
-  var I = S.insc, f = I.f, fake = { cat: catAge(f.naissance) }, tarif = tarifDe(fake), m = moyenDe(f.moyen);
-  return '<fieldset><legend>' + L('Paiement du premier mois', 'First month payment') + '</legend><div class="carte" style="background:var(--vertl)"><div class="ligne entre"><div><b style="font-family:var(--fh);font-size:34px;color:var(--vert)">' + fcfa(tarif) + '</b> <span class="sous">' + L('par mois', 'per month') + '</span></div><span class="badge b-or">' + catAge(f.naissance) + '</span></div><p class="petit sous">' + L('Aujourd’hui : ' + moisLib(moisDe()) + '. Les mois suivants se paient depuis votre espace parent.', 'Today: ' + moisLib(moisDe()) + '. Following months are paid from your parent area.') + '</p></div>' +
+  var I = S.insc, f = I.f, fake = { cat: catAge(f.naissance), debut: moisDe() }, tarif = prixDu(fake, moisDe()), suite = '<p class="petit sous">' + L('Premier versement : ', 'First payment: ') + fcfa(tarif) + L(', puis ', ', then ') + fcfa(tarifDe(fake)) + L(' par mois.', ' per month.') + '</p>', m = moyenDe(f.moyen);
+  if (EN_LIGNE) {
+    var tete3 = '<dl class="recap"><div><dt>Club</dt><dd>' + esc(params().nom) + '</dd></div><div><dt>' + L('Enfant', 'Child') + '</dt><dd>' + esc(f.e_prenoms + ' ' + String(f.e_nom || '').toUpperCase()) + ' (' + fake.cat + ')</dd></div><div class="tot"><dt>' + L('Premier versement', 'First payment') + '</dt><dd>' + fcfa(tarif) + '</dd></div></dl>' + suite;
+    if (!MOYENS.length) return '<fieldset><legend>' + L('Confirmation', 'Confirmation') + '</legend>' + tete3 + '<p class="alerte">' + L('Le club n’a pas encore indiqué ses numéros de paiement. Vous pouvez inscrire votre enfant et payer plus tard.', 'The club has not added payment numbers yet. You can enrol now and pay later.') + '</p></fieldset>';
+    return '<fieldset><legend>' + L('Paiement du premier mois', 'First month payment') + '</legend>' + tete3 + '<div class="moy" role="group">' + MOYENS.map(function (x) { return '<button type="button" data-a="moyen" data-v="' + x.id + '" aria-pressed="' + (m.id === x.id) + '"><span class="pastille" style="background:' + x.col + '">' + x.ab + '</span>' + x.nom + '</button>'; }).join('') + '</div>' + consigne(m, tarif) +
+      champ('momo', L('Votre numéro utilisé pour payer', 'Number you paid from'), { type: 'tel', im: 'tel', req: 1 }) + champ('tx', L('Référence de la transaction (laissez vide pour payer plus tard)', 'Transaction reference (leave empty to pay later)'), {}) + '</fieldset>';
+  }
+  return '<fieldset><legend>' + L('Paiement du premier mois', 'First month payment') + '</legend><div class="carte" style="background:var(--vertl)"><div class="ligne entre"><div><b style="font-family:var(--fh);font-size:34px;color:var(--vert)">' + fcfa(tarif) + '</b> <span class="sous">' + L('premier versement', 'first payment') + '</span></div><span class="badge b-or">' + catAge(f.naissance) + '</span></div><p class="petit sous">' + L('Aujourd’hui : ' + moisLib(moisDe()) + '. Les mois suivants se paient depuis votre espace parent.', 'Today: ' + moisLib(moisDe()) + '. Following months are paid from your parent area.') + '</p></div>' +
     '<div class="moy" role="group" aria-label="' + L('Moyen de paiement', 'Payment method') + '">' + MOYENS.map(function (x) { return '<button type="button" data-a="moyen" data-v="' + x.id + '" aria-pressed="' + (f.moyen === x.id) + '"><span class="pastille" style="background:' + x.col + '">' + x.ab + '</span>' + x.nom + '</button>'; }).join('') + '</div>' +
     champ('momo', L('Numéro ' + m.nom + ' à débiter', m.nom + ' number to charge'), { type: 'tel', im: 'tel', req: 1, ph: '07 08 09 10 11' }) + '<div class="alerte"><b>' + L('Démonstration : ', 'Demo: ') + '</b>' + L('aucun argent n’est réellement prélevé.', 'no money is actually charged.') + '</div>' +
     '<dl class="recap"><div><dt>' + L('Enfant', 'Child') + '</dt><dd>' + esc(f.e_prenoms + ' ' + String(f.e_nom || '').toUpperCase()) + '</dd></div><div><dt>' + L('Mois', 'Month') + '</dt><dd>' + moisLib(moisDe()) + '</dd></div><div class="tot"><dt>' + L('Total à payer', 'Total to pay') + '</dt><dd>' + fcfa(tarif) + '</dd></div></dl>' +
@@ -447,8 +477,8 @@ function vueInscription() {
   if (I.etape === 4) return vueConfirmation();
   var titres = { 1: L('Inscrire mon enfant', 'Enrol my child'), 2: L('Parlez-nous de l’enfant', 'Tell us about the child'), 3: L('Dernière étape : le paiement', 'Last step: payment') };
   return '<div class="pub"><header class="nav">' + logo() + '<a class="btn sec petit" href="' + (I.mode === 'ajout' ? '#/parent' : '#/') + '">' + L('Annuler', 'Cancel') + '</a></header><main class="insc"><div><h1>' + titres[I.etape] + '</h1></div>' + etapesInsc() +
-    '<form class="carte pile" data-f="insc" novalidate>' + (I.etape === 1 ? etapeParent() : I.etape === 2 ? etapeEnfant() : etapePaiement()) +
-    '<div class="ligne entre">' + (I.etape > (I.mode === 'ajout' ? 2 : 1) ? '<button type="button" class="btn neutre" data-a="insc-prec">' + L('Précédent', 'Back') + '</button>' : '<span></span>') + '<button class="btn or" type="submit" id="suite">' + (I.etape === 3 ? L('Payer et inscrire', 'Pay and enrol') + ' · ' + fcfa(tarifDe({ cat: catAge(I.f.naissance) })) : L('Continuer', 'Continue')) + '</button></div></form></main></div>';
+    (I.etape === 1 ? tableauPrix() : '') + '<form class="carte pile" data-f="insc" novalidate>' + (I.etape === 1 ? etapeParent() : I.etape === 2 ? etapeEnfant() : etapePaiement()) +
+    '<div class="ligne entre">' + (I.etape > (I.mode === 'ajout' ? 2 : 1) ? '<button type="button" class="btn neutre" data-a="insc-prec">' + L('Précédent', 'Back') + '</button>' : '<span></span>') + '<button class="btn or" type="submit" id="suite">' + (I.etape === 3 ? (EN_LIGNE ? L('Inscrire mon enfant', 'Enrol my child') : L('Payer et inscrire', 'Pay and enrol') + ' · ' + fcfa(prixDu({ cat: catAge(I.f.naissance), debut: moisDe() }, moisDe()))) : L('Continuer', 'Continue')) + '</button></div></form></main></div>';
 }
 function validerEtape() {
   var I = S.insc, f = I.f, er = {};
@@ -465,6 +495,8 @@ function validerEtape() {
     if (!f.naissance || age(f.naissance) < 4 || age(f.naissance) > 19) er.naissance = L('Âge accepté : de 4 à 19 ans.', 'Accepted age: 4 to 19.');
     if (!telOk(f.urgTel)) er.urgTel = L('Saisissez un numéro à 10 chiffres.', 'Enter a 10-digit number.');
     if (!f.cgu) er.cgu = L('Acceptez les conditions pour continuer.', 'Accept the terms to continue.');
+  } else if (EN_LIGNE) {
+    if (String(f.tx || '').trim() && !telOk(f.momo)) er.momo = L('Saisissez un numéro à 10 chiffres.', 'Enter a 10-digit number.');
   } else {
     if (!telOk(f.momo)) er.momo = L('Saisissez un numéro à 10 chiffres.', 'Enter a 10-digit number.');
     if (!f.consent) er.consent = L('Confirmez pour continuer.', 'Please confirm to continue.');
@@ -481,13 +513,13 @@ function payerInsc(idServeur) {
   }
   var e = { id: uid(), parentId: pr.id, nom: f.e_nom.trim(), prenoms: f.e_prenoms.trim(), naissance: f.naissance, sexe: f.sexe, poste: f.poste || '', pied: f.pied, ecole: (f.ecole || '').trim(), sante: (f.sante || '').trim(), urgence: { nom: f.urgNom.trim(), tel: telFmt(f.urgTel) }, photo: I.photo || '', cat: catAge(f.naissance), debut: moisDe(), statut: 'actif', cree: now };
   var le = enfants(); le.push(e); ecrire(K.enf, le);
-  var ref = encaisser(e, [moisDe()], f.moyen, telFmt(f.momo), 'parent');
+  var ref = !EN_LIGNE ? encaisser(e, [moisDe()], f.moyen, telFmt(f.momo), 'parent') : MOYENS.length && String(f.tx || '').trim() ? encaisser(e, [moisDe()], moyenDe(f.moyen).id, telFmt(f.momo), 'parent', f.tx.trim()) : '';
   setSes({ t: 'parent', id: pr.id }); log(L('Nouvelle inscription : ', 'New enrolment: ') + nomE(e) + ' (' + e.cat + ')', e.id);
   S.insc.etape = 4; S.insc.ref = ref; S.insc.enfantId = e.id; rendre(); window.scrollTo(0, 0);
 }
 function vueConfirmation() {
   var I = S.insc, e = enfantDe(I.enfantId), lot = lotsDe(function (p) { return p.ref === I.ref; })[0];
-  return '<div class="pub"><header class="nav">' + logo() + '</header><main class="insc"><div class="carte pile" style="text-align:center;align-items:center"><span class="badge b-ok" style="font-size:15px">✓ ' + L('Inscription confirmée', 'Enrolment confirmed') + '</span><h1>' + L('Bienvenue, ' + esc(e.prenoms) + ' !', 'Welcome, ' + esc(e.prenoms) + '!') + '</h1><p class="sous">' + L('Votre enfant est inscrit en catégorie ', 'Your child is enrolled in category ') + '<b>' + e.cat + '</b>. ' + L('Le premier mois est payé. Vous pouvez suivre son parcours dès maintenant.', 'The first month is paid. You can follow their progress right away.') + '</p><a class="btn or" href="#/parent">' + L('Accéder à mon espace', 'Open my area') + '</a></div>' + (lot ? recuHTML(lot) : '') + '</main></div>';
+  return '<div class="pub"><header class="nav">' + logo() + '</header><main class="insc"><div class="carte pile" style="text-align:center;align-items:center"><span class="badge b-ok" style="font-size:15px">✓ ' + L('Inscription confirmée', 'Enrolment confirmed') + '</span><h1>' + L('Bienvenue, ' + esc(e.prenoms) + ' !', 'Welcome, ' + esc(e.prenoms) + '!') + '</h1><p class="sous">' + L('Votre enfant est inscrit en catégorie ', 'Your child is enrolled in category ') + '<b>' + e.cat + '</b>. ' + (!EN_LIGNE ? L('Le premier mois est payé. Vous pouvez suivre son parcours dès maintenant.', 'The first month is paid. You can follow their progress right away.') : I.ref ? L('Votre paiement est en attente de validation par le club.', 'Your payment is awaiting the club’s confirmation.') : L('Pensez à régler la cotisation depuis votre espace.', 'Remember to pay the fee from your area.')) + '</p><a class="btn or" href="#/parent">' + L('Accéder à mon espace', 'Open my area') + '</a></div>' + (lot ? recuHTML(lot) : '') + '</main></div>';
 }
 
 /* ====== Données de suivi ====== */
@@ -526,7 +558,7 @@ function vueParent(sub, id) {
     var dus = liste.filter(function (e) { return impayesDe(e).length; });
     c = tete(L('Bonjour ', 'Hello ') + esc(p.prenoms), L('Suivi de vos enfants au centre.', 'Follow your children at the centre.'), '<a class="btn or" href="#/parent/ajout">' + L('Inscrire un autre enfant', 'Enrol another child') + '</a>') +
       (dus.length ? '<div class="alerte ko"><b>' + L('Cotisation à régler', 'Fee due') + '</b> · ' + dus.map(function (e) { return esc(e.prenoms) + ' (' + impayesDe(e).length + L(' mois', ' mo.') + ')'; }).join(', ') + ' <a class="btn petit or" href="#/parent/paiements">' + L('Payer', 'Pay') + '</a></div>' : '') +
-      liste.filter(function (e) { return e.relance && impayesDe(e).length; }).map(function (e) { return '<div class="alerte"><b>' + L('Rappel du centre (', 'Centre reminder (') + dateLib(e.relance) + ') : </b>' + L('la cotisation de ', 'the fee for ') + esc(e.prenoms) + L(' reste à régler : ', ' is still due: ') + fcfa(impayesDe(e).length * tarifDe(e)) + '. <a class="lien" href="#/parent/paiements">' + L('Payer', 'Pay') + '</a></div>'; }).join('') +
+      liste.filter(function (e) { return e.relance && impayesDe(e).length; }).map(function (e) { return '<div class="alerte"><b>' + L('Rappel du centre (', 'Centre reminder (') + dateLib(e.relance) + ') : </b>' + L('la cotisation de ', 'the fee for ') + esc(e.prenoms) + L(' reste à régler : ', ' is still due: ') + fcfa(totalDu(e)) + '. <a class="lien" href="#/parent/paiements">' + L('Payer', 'Pay') + '</a></div>'; }).join('') +
       '<div class="grille">' + liste.map(carteEnfant).join('') + '</div>' + blocPresences(liste) +
       '<div class="ch2"><section class="carte pile"><h2>' + L('Prochaines séances', 'Next sessions') + '</h2>' + (prochaines.length ? prochaines.slice(0, 8).map(function (s) { return '<p>' + seanceLib(s) + '</p>'; }).join('') : '<p class="sous">' + L('Aucune séance programmée pour le moment.', 'No session scheduled yet.') + '</p>') + '</section>' +
       '<section class="carte pile"><h2>' + L('Annonces du centre', 'Centre news') + '</h2>' + (ann.length ? ann.map(function (a) { return '<div><b>' + esc(tr(a.titre)) + '</b><p class="petit sous">' + dateLib(a.date) + (a.cat ? ' · ' + a.cat : '') + '</p><p>' + esc(tr(a.texte)) + '</p></div>'; }).join('') : '<p class="sous">' + L('Pas d’annonce.', 'No news.') + '</p>') + '</section></div>';
@@ -550,14 +582,15 @@ function pageEnfantParent(e) {
 function pagePaiementsParent(liste) {
   var cible = S.filtre.penf && liste.some(function (e) { return e.id === S.filtre.penf; }) ? S.filtre.penf : (liste[0] && liste[0].id), e = enfantDe(cible);
   if (!e) return tete(L('Paiements', 'Payments')) + vide(L('Aucun enfant inscrit.', 'No child enrolled.'));
-  var imp = impayesDe(e), sel = S.filtre.pmois || imp.slice(), pay = moisPayes(e.id), tous = moisDus(e), m = moyenDe(S.filtre.pmoy), tarif = tarifDe(e);
-  sel = sel.filter(function (x) { return imp.indexOf(x) >= 0; });
-  return tete(L('Paiements', 'Payments'), L('Cotisation mensuelle : ', 'Monthly fee: ') + fcfa(tarif)) +
+  var imp = impayesDe(e), att = enValidation(e.id), aPayer = imp.filter(function (x) { return !att[x]; }), sel = S.filtre.pmois || aPayer.slice(), pay = moisPayes(e.id), tous = moisDus(e), m = moyenDe(S.filtre.pmoy), tarif = tarifDe(e);
+  sel = sel.filter(function (x) { return aPayer.indexOf(x) >= 0; });
+  return tete(L('Paiements', 'Payments'), L('Cotisation mensuelle : ', 'Monthly fee: ') + fcfa(tarif) + (premierDe(e.cat) !== tarif ? L(' · premier versement : ', ' · first payment: ') + fcfa(premierDe(e.cat)) : '')) +
     (liste.length > 1 ? '<div class="tabs" role="tablist">' + liste.map(function (x) { return '<button role="tab" aria-selected="' + (x.id === e.id) + '" data-a="penf" data-v="' + x.id + '">' + esc(x.prenoms) + '</button>'; }).join('') + '</div>' : '') +
     '<section class="carte pile"><h2>' + (imp.length ? L('Mois à payer pour ', 'Months to pay for ') : L('Tout est à jour pour ', 'All paid for ')) + esc(e.prenoms) + '</h2>' +
-    (imp.length ? '<div class="pile">' + imp.map(function (x) { return '<label class="case"><input type="checkbox" data-a="pmois" data-v="' + x + '"' + (sel.indexOf(x) >= 0 ? ' checked' : '') + '><span>' + moisLib(x) + ' · ' + fcfa(tarif) + '</span></label>'; }).join('') + '</div>' +
+    (imp.length > aPayer.length ? '<p class="alerte">' + L('Paiement en attente de validation par le club : ', 'Awaiting the club’s confirmation: ') + imp.filter(function (x) { return att[x]; }).map(moisLib).join(', ') + '</p>' : '') +
+    (aPayer.length && EN_LIGNE && !MOYENS.length ? '<p class="alerte">' + L('Le club n’a pas encore indiqué ses numéros de paiement.', 'The club has not added payment numbers yet.') + '</p>' : aPayer.length ? '<div class="pile">' + aPayer.map(function (x) { return '<label class="case"><input type="checkbox" data-a="pmois" data-v="' + x + '"' + (sel.indexOf(x) >= 0 ? ' checked' : '') + '><span>' + moisLib(x) + ' · ' + fcfa(prixDu(e, x)) + '</span></label>'; }).join('') + '</div>' +
       '<div class="moy" role="group">' + MOYENS.map(function (x) { return '<button type="button" data-a="pmoy" data-v="' + x.id + '" aria-pressed="' + (m.id === x.id) + '"><span class="pastille" style="background:' + x.col + '">' + x.ab + '</span>' + x.nom + '</button>'; }).join('') + '</div>' +
-      '<form class="pile" data-f="payer" novalidate><input type="hidden" name="eid" value="' + e.id + '">' + champ('momo', L('Numéro ' + m.nom + ' à débiter', m.nom + ' number to charge'), { val: S.filtre.ptel || '', type: 'tel', im: 'tel', ph: '07 08 09 10 11' }) + '<div class="alerte"><b>' + L('Démonstration : ', 'Demo: ') + '</b>' + L('aucun argent n’est réellement prélevé.', 'no money is actually charged.') + '</div><button class="btn or" type="submit"' + (sel.length ? '' : ' disabled') + '>' + L('Payer ', 'Pay ') + fcfa(tarif * sel.length) + '</button></form>' : '<p class="sous">' + L('Le prochain mois sera à régler à partir du 1er.', 'The next month is due from the 1st.') + '</p>') + '</section>' +
+      '<form class="pile" data-f="payer" novalidate><input type="hidden" name="eid" value="' + e.id + '">' + (EN_LIGNE ? consigne(m, totalDu(e, sel)) : '') + champ('momo', EN_LIGNE ? L('Votre numéro utilisé pour payer', 'Number you paid from') : L('Numéro ' + m.nom + ' à débiter', m.nom + ' number to charge'), { val: S.filtre.ptel || '', type: 'tel', im: 'tel', ph: '07 08 09 10 11' }) + (EN_LIGNE ? champ('tx', L('Référence de la transaction', 'Transaction reference'), { val: '' }) : '<div class="alerte"><b>' + L('Démonstration : ', 'Demo: ') + '</b>' + L('aucun argent n’est réellement prélevé.', 'no money is actually charged.') + '</div>') + '<button class="btn or" type="submit"' + (sel.length ? '' : ' disabled') + '>' + (EN_LIGNE ? L('J’ai payé ', 'I have paid ') : L('Payer ', 'Pay ')) + fcfa(totalDu(e, sel)) + '</button></form>' : '<p class="sous">' + L('Le prochain mois sera à régler à partir du 1er.', 'The next month is due from the 1st.') + '</p>') + '</section>' +
     '<section class="carte pile"><h2>' + L('Historique', 'History') + '</h2>' + tous.slice().reverse().map(function (x) { var p = pay[x]; return '<div class="ligne entre"><span>' + moisLib(x) + '</span>' + (p ? '<span><span class="badge b-ok">' + L('Payé', 'Paid') + '</span> <button class="btn petit sec" data-a="recu" data-v="' + p.ref + '|' + e.id + '">' + L('Reçu', 'Receipt') + '</button></span>' : '<span class="badge b-ko">' + L('Non payé', 'Unpaid') + '</span>') + '</div>'; }).join('') + '</section>';
 }
 function pagePlanningParent(liste) {
@@ -580,9 +613,10 @@ function vueEquipe(page, id) {
   var s = staffCourant(), pages = ROLES[s.role].pages;
   if (pages.indexOf(page) < 0) { location.hash = '#/equipe' + (pageDefaut(s) ? '/' + pageDefaut(s) : ''); return ''; }
   var nbImp = pages.indexOf('impayes') >= 0 ? enfants().filter(function (e) { return etatPay(e) === 'retard'; }).length : 0;
-  var NAVS = navs(), items = pages.map(function (p) { return ['#/equipe' + (p ? '/' + p : ''), NAVS[p][0], NAVS[p][1], p === 'impayes' ? (nbImp || '') : '']; });
+  var NAVS = navs(), items = pages.map(function (p) { return ['#/equipe' + (p ? '/' + p : ''), NAVS[p][0], NAVS[p][1], p === 'impayes' ? (nbImp || '') : p === 'paiements' && EN_LIGNE ? (lotsAttente().length || '') : '']; });
   var fn = { '': pageTableau, enfants: pageEnfants, parents: pageParents, paiements: pagePaiements, impayes: pageImpayes, presences: pagePresences, evaluations: pageEvaluations, planning: pagePlanning, annonces: pageAnnonces, equipe: pageEquipe, journal: pageJournal, parametres: pageParametres, compte: pageCompte }[page];
-  return shell('staff', items, '#/equipe' + (page ? '/' + page : ''), fn(s, id));
+  var rappel = EN_LIGNE && s.role === 'proprietaire' && S.abo && S.abo.relance ? '<div class="alerte"><b>' + L('Rappel de l’administrateur (', 'Administrator reminder (') + dateLib(S.abo.relance) + ') : </b>' + L('votre abonnement à l’application est à régler.', 'your app subscription is due.') + '</div>' : '';
+  return shell('staff', items, '#/equipe' + (page ? '/' + page : ''), rappel + fn(s, id));
 }
 function actifs() { return enfants().filter(function (e) { return e.statut !== 'archive'; }); }
 function revenuMois(m) { return paiements().filter(function (p) { return p.st === 'ok' && p.mois === m; }).reduce(function (t, p) { return t + p.montant; }, 0); }
@@ -590,9 +624,9 @@ function encaisseMois(m) { return paiements().filter(function (p) { return p.st 
 function derniersMois(n) { var o = [], d = new Date(); for (var i = n - 1; i >= 0; i--) { o.push(moisDe(new Date(d.getFullYear(), d.getMonth() - i, 1))); } return o; }
 function kpi(v, l, cl) { return '<div class="kpi' + (cl ? ' ' + cl : '') + '"><b class="v">' + v + '</b><span class="l">' + l + '</span></div>'; }
 function pageTableau(s) {
-  var dc = S.filtre.dcat || '', dans = function (p) { var e = dc && enfantDe(p.enfantId); return !dc || (e && e.cat === dc); }, encM = function (m) { return dc ? paiements().filter(function (p) { return p.date.slice(0, 7) === m && dans(p); }).reduce(function (t, p) { return t + p.montant; }, 0) : encaisseMois(m); }, a = actifs().filter(function (e) { return !dc || e.cat === dc; }), mc = moisDe(), retard = a.filter(function (e) { return etatPay(e) === 'retard'; }), attendu = a.reduce(function (t, e) { return t + tarifDe(e); }, 0), recu = a.reduce(function (t, e) { return t + (moisPayes(e.id)[mc] ? tarifDe(e) : 0); }, 0), mois = derniersMois(6);
-  var du = retard.reduce(function (t, e) { return t + impayesDe(e).length * tarifDe(e); }, 0);
-  var dern = paiements().filter(dans).sort(function (x, y) { return y.date < x.date ? -1 : 1; }).slice(0, 6);
+  var dc = S.filtre.dcat || '', dans = function (p) { var e = dc && enfantDe(p.enfantId); return !dc || (e && e.cat === dc); }, encM = function (m) { return dc ? paiements().filter(function (p) { return p.date.slice(0, 7) === m && dans(p); }).reduce(function (t, p) { return t + p.montant; }, 0) : encaisseMois(m); }, a = actifs().filter(function (e) { return !dc || e.cat === dc; }), mc = moisDe(), retard = a.filter(function (e) { return etatPay(e) === 'retard'; }), attendu = a.reduce(function (t, e) { return t + prixDu(e, mc); }, 0), recu = a.reduce(function (t, e) { return t + (moisPayes(e.id)[mc] ? prixDu(e, mc) : 0); }, 0), mois = derniersMois(6);
+  var du = retard.reduce(function (t, e) { return t + totalDu(e); }, 0);
+  var dern = paiements().filter(function (p) { return p.st === 'ok' && dans(p); }).sort(function (x, y) { return y.date < x.date ? -1 : 1; }).slice(0, 6);
   var rep = CATS.map(function (c) { return a.filter(function (e) { return e.cat === c; }).length; });
   var compta = s.role === 'comptabilite';
   return tete(L('Tableau de bord', 'Dashboard'), esc(tr(params().nom)) + ' · ' + moisLib(mc)) +
@@ -628,8 +662,8 @@ function pageParents() {
     (l.length ? '<div class="tb"><table><thead><tr><th>' + L('Parent', 'Parent') + '</th><th>' + L('Téléphone', 'Phone') + '</th><th>' + L('Enfants', 'Children') + '</th></tr></thead><tbody>' + l.map(function (p) { return '<tr><td>' + esc(nomP(p)) + '<br><span class="petit sous">' + esc(p.ville) + '</span></td><td><a href="tel:' + p.tel.replace(/\s/g, '') + '">' + esc(p.tel) + '</a></td><td>' + enfantsDe(p.id).map(function (e) { return '<a href="#/equipe/enfants/' + e.id + '">' + esc(e.prenoms) + '</a> <span class="petit sous">' + e.cat + '</span>'; }).join(', ') + '</td></tr>'; }).join('') + '</tbody></table></div>' : vide(L('Aucun parent ne correspond.', 'No parent matches.')));
 }
 function pagePaiements(s) {
-  var mois = S.filtre.pm || '', yc = S.filtre.ycat || '', l = paiements().filter(function (p) { var e = yc && enfantDe(p.enfantId); return (!mois || p.date.slice(0, 7) === mois) && (!yc || (e && e.cat === yc)); }).sort(function (a, b) { return b.date < a.date ? -1 : 1; }), tot = l.reduce(function (t, p) { return t + p.montant; }, 0), ms = derniersMois(12).reverse();
-  return tete(L('Paiements', 'Payments'), l.length + L(' paiements · ', ' payments · ') + fcfa(tot), '<button class="btn sec petit" data-a="csv">' + L('Exporter en CSV', 'Export CSV') + '</button><button class="btn or petit" data-a="especes">' + L('Enregistrer un paiement en espèces', 'Record a cash payment') + '</button>') +
+  var mois = S.filtre.pm || '', yc = S.filtre.ycat || '', l = paiements().filter(function (p) { var e = yc && enfantDe(p.enfantId); return p.st === 'ok' && (!mois || p.date.slice(0, 7) === mois) && (!yc || (e && e.cat === yc)); }).sort(function (a, b) { return b.date < a.date ? -1 : 1; }), tot = l.reduce(function (t, p) { return t + p.montant; }, 0), ms = derniersMois(12).reverse();
+  return tete(L('Paiements', 'Payments'), l.length + L(' paiements · ', ' payments · ') + fcfa(tot), '<button class="btn sec petit" data-a="csv">' + L('Exporter en CSV', 'Export CSV') + '</button><button class="btn or petit" data-a="especes">' + L('Enregistrer un paiement en espèces', 'Record a cash payment') + '</button>') + blocAValider(s) +
     '<div class="ligne filtres"><select data-a="pm" aria-label="' + L('Mois d’encaissement', 'Collection month') + '"><option value="">' + L('Tous les mois', 'All months') + '</option>' + ms.map(function (m) { return '<option value="' + m + '"' + (mois === m ? ' selected' : '') + '>' + moisLib(m) + '</option>'; }).join('') + '</select>' + choixCat('ycat', yc) + '</div>' +
     (l.length ? '<div class="tb"><table><thead><tr><th>' + L('Date', 'Date') + '</th><th>' + L('Enfant', 'Child') + '</th><th>' + L('Mois', 'Month') + '</th><th>' + L('Moyen', 'Method') + '</th><th>' + L('Montant', 'Amount') + '</th><th>' + L('Réf.', 'Ref.') + '</th></tr></thead><tbody>' + l.map(function (p) { return '<tr><td>' + dateLib(p.date) + '</td><td>' + esc(nomE(enfantDe(p.enfantId))) + '</td><td>' + moisLib(p.mois) + '</td><td>' + esc(tr(p.moyen)) + '</td><td>' + fcfa(p.montant) + '</td><td class="petit">' + esc(p.ref) + '</td></tr>'; }).join('') + '</tbody></table></div>' : vide(L('Aucun paiement enregistré.', 'No payment recorded.')));
 }
@@ -645,15 +679,15 @@ function lienSms(l) {
   return /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'sms:/open?addresses=' + nums.join(',') + '&body=' + msg : 'sms:' + nums.join(',') + '?body=' + msg;
 }
 function pageImpayes(s) {
-  var ic = S.filtre.icat || '', l = impayesListe(ic), tot = l.reduce(function (t, e) { return t + impayesDe(e).length * tarifDe(e); }, 0), pa = params();
+  var ic = S.filtre.icat || '', l = impayesListe(ic), tot = l.reduce(function (t, e) { return t + totalDu(e); }, 0), pa = params();
   var peut = !EN_LIGNE || (s && (s.role === 'proprietaire' || s.role === 'secretariat'));
   function ligne(e) {
-    var p = parentDe(e.parentId), imp = impayesDe(e), d = (p ? p.tel : '').replace(/\D/g, ''), msg = L('Bonjour, ' + (p ? p.prenoms : '') + '. La cotisation de ' + e.prenoms + ' (' + imp.map(moisLib).join(', ') + ') au ' + pa.nom + ' reste à régler : ' + fcfa(imp.length * tarifDe(e)) + '. Vous pouvez payer depuis votre espace parent. Merci !', 'Hello ' + (p ? p.prenoms : '') + '. ' + e.prenoms + '’s fee (' + imp.map(moisLib).join(', ') + ') at ' + tr(pa.nom) + ' is still due: ' + fcfa(imp.length * tarifDe(e)) + '. You can pay from your parent area. Thank you!');
-    return '<tr><td><a href="#/equipe/enfants/' + e.id + '">' + esc(nomE(e)) + '</a><br><span class="petit sous">' + esc(p ? p.tel : '') + '</span></td><td>' + imp.map(moisLib).join(', ') + '</td><td>' + fcfa(imp.length * tarifDe(e)) + '</td><td>' + badgePay(e) + (e.relance ? '<br><span class="petit sous">' + L('Relancé le ', 'Reminded ') + dateLib(e.relance) + '</span>' : '') + '</td><td><a class="btn petit sec" target="_blank" rel="noopener" href="https://wa.me/225' + d.replace(/^225/, '') + '?text=' + encodeURIComponent(msg) + '">WhatsApp</a></td></tr>';
+    var p = parentDe(e.parentId), imp = impayesDe(e), d = (p ? p.tel : '').replace(/\D/g, ''), msg = L('Bonjour, ' + (p ? p.prenoms : '') + '. La cotisation de ' + e.prenoms + ' (' + imp.map(moisLib).join(', ') + ') au ' + pa.nom + ' reste à régler : ' + fcfa(totalDu(e, imp)) + '. Vous pouvez payer depuis votre espace parent. Merci !', 'Hello ' + (p ? p.prenoms : '') + '. ' + e.prenoms + '’s fee (' + imp.map(moisLib).join(', ') + ') at ' + tr(pa.nom) + ' is still due: ' + fcfa(totalDu(e, imp)) + '. You can pay from your parent area. Thank you!');
+    return '<tr><td><a href="#/equipe/enfants/' + e.id + '">' + esc(nomE(e)) + '</a><br><span class="petit sous">' + esc(p ? p.tel : '') + '</span></td><td>' + imp.map(moisLib).join(', ') + '</td><td>' + fcfa(totalDu(e, imp)) + '</td><td>' + badgePay(e) + (e.relance ? '<br><span class="petit sous">' + L('Relancé le ', 'Reminded ') + dateLib(e.relance) + '</span>' : '') + '</td><td><a class="btn petit sec" target="_blank" rel="noopener" href="https://wa.me/225' + d.replace(/^225/, '') + '?text=' + encodeURIComponent(msg) + '">WhatsApp</a></td></tr>';
   }
   var blocs = (ic ? [ic] : CATS).map(function (c) {
     var g = l.filter(function (e) { return e.cat === c; }); if (!g.length) return '';
-    var du = g.reduce(function (t, e) { return t + impayesDe(e).length * tarifDe(e); }, 0);
+    var du = g.reduce(function (t, e) { return t + totalDu(e); }, 0);
     return '<section class="pile"><div class="ligne entre"><h2>' + c + ' <span class="petit sous">' + g.length + L(' enfants · ', ' children · ') + fcfa(du) + '</span></h2><span class="ligne">' + (peut ? '<button type="button" class="btn or petit" data-a="relancer" data-v="' + c + '">' + L('Relancer tout ', 'Remind all ') + c + '</button>' : '') + '<a class="btn sec petit" href="' + lienSms(g) + '">' + L('SMS groupé ', 'Group SMS ') + c + '</a></span></div><div class="tb"><table><thead><tr><th>' + L('Enfant', 'Child') + '</th><th>' + L('Mois dus', 'Months due') + '</th><th>' + L('Montant', 'Amount') + '</th><th>' + L('Statut', 'Status') + '</th><th>' + L('Relance', 'Reminder') + '</th></tr></thead><tbody>' + g.map(ligne).join('') + '</tbody></table></div></section>';
   }).join('');
   return tete(L('Impayés', 'Unpaid'), l.length + L(' enfants · ', ' children · ') + fcfa(tot)) +
@@ -700,8 +734,8 @@ function pageJournal() {
 }
 function pageParametres() {
   var p = params();
-  return tete(L('Paramètres', 'Settings')) + '<form class="carte pile" data-f="params" novalidate><h2>' + L('Le centre', 'The centre') + '</h2>' + champ('nom', L('Nom du centre', 'Centre name'), { val: p.nom }) + '<div class="ch2">' + champ('tel', L('Téléphone', 'Phone'), { val: p.tel }) + champ('adresse', L('Adresse', 'Address'), { val: p.adresse }) + '</div><h2>' + L('Cotisation mensuelle', 'Monthly fee') + '</h2><div class="alerte">' + L('Montant provisoire (10 000 F CFA) : à remplacer par le vôtre.', 'Provisional amount (10,000 F CFA): replace with yours.') + '</div><div class="ch2">' + champ('tarif', L('Montant par mois (F CFA)', 'Amount per month (F CFA)'), { type: 'number', val: p.tarif, min: 0, im: 'numeric' }) + champ('jour', L('Jour limite de paiement (1 à 28)', 'Payment deadline day (1-28)'), { type: 'number', val: p.jourLimite, min: 1 }) + '</div><details><summary>' + L('Montant différent par catégorie (facultatif)', 'Different amount per category (optional)') + '</summary><div class="ch2">' + CATS.map(function (c) { return champ('t_' + c, c, { type: 'number', val: p.tarifs[c] || '', ph: String(p.tarif), min: 0 }); }).join('') + '</div></details><button class="btn or" type="submit">' + L('Enregistrer', 'Save') + '</button></form>' +
-    '<section class="carte pile"><h2>' + L('Données d’exemple', 'Sample data') + '</h2><p class="sous">' + (p.demo ? L('Des exemples sont affichés (mot de passe des parents d’exemple : demo1234, téléphones 07 00 00 00 01 à 07 00 00 01 00).', 'Samples are shown (sample parents’ password: demo1234, phones 07 00 00 00 01 to 07 00 00 01 00).') : L('Remplit la plateforme avec quelques enfants fictifs pour la découvrir. Supprimable en un clic.', 'Fills the platform with a few fictional children to explore it. Removable in one click.')) + '</p><button class="btn ' + (p.demo ? 'danger' : 'sec') + '" data-a="demo">' + (p.demo ? L('Supprimer les exemples', 'Remove samples') : L('Remplir avec des exemples', 'Fill with samples')) + '</button></section>';
+  return tete(L('Paramètres', 'Settings')) + '<form class="carte pile" data-f="params" novalidate><h2>' + L('Le centre', 'The centre') + '</h2>' + champ('nom', L('Nom du centre', 'Centre name'), { val: p.nom }) + '<div class="ch2">' + champ('tel', L('Téléphone', 'Phone'), { val: p.tel }) + champ('adresse', L('Adresse', 'Address'), { val: p.adresse }) + '</div><h2>' + L('Cotisation mensuelle', 'Monthly fee') + '</h2><p class="sous petit">' + L('Fixez librement le montant de votre club.', 'Set your club’s own amount.') + '</p>' + champ('premier', L('Premier versement, à l’inscription (F CFA)', 'First payment, on enrolment (F CFA)'), { type: 'number', val: p.premier, min: 0, im: 'numeric', ph: String(p.tarif) }) + '<div class="ch2">' + champ('tarif', L('Autres versements, par mois (F CFA)', 'Following payments, per month (F CFA)'), { type: 'number', val: p.tarif, min: 0, im: 'numeric' }) + champ('jour', L('Jour limite de paiement (1 à 28)', 'Payment deadline day (1-28)'), { type: 'number', val: p.jourLimite, min: 1 }) + '</div><h3>' + L('Prix par catégorie (facultatif)', 'Prices per category (optional)') + '</h3><p class="petit sous">' + L('Laissez vide pour appliquer les prix ci-dessus.', 'Leave empty to use the prices above.') + '</p>' + CATS.map(function (c) { return '<div class="ch2">' + champ('i_' + c, c + ' · ' + L('à l’inscription', 'on enrolment'), { type: 'number', val: p.premiers[c] != null ? p.premiers[c] : '', min: 0, im: 'numeric' }) + champ('t_' + c, c + ' · ' + L('par mois', 'per month'), { type: 'number', val: p.tarifs[c] || '', ph: String(p.tarif), min: 0, im: 'numeric' }) + '</div>'; }).join('') + '<button class="btn or" type="submit">' + L('Enregistrer', 'Save') + '</button></form>' +
+    (EN_LIGNE ? blocClub() : '<section class="carte pile"><h2>' + L('Données d’exemple', 'Sample data') + '</h2><p class="sous">' + (p.demo ? L('Des exemples sont affichés (mot de passe des parents d’exemple : demo1234, téléphones 07 00 00 00 01 à 07 00 00 01 00).', 'Samples are shown (sample parents’ password: demo1234, phones 07 00 00 00 01 to 07 00 00 01 00).') : L('Remplit la plateforme avec quelques enfants fictifs pour la découvrir. Supprimable en un clic.', 'Fills the platform with a few fictional children to explore it. Removable in one click.')) + '</p><button class="btn ' + (p.demo ? 'danger' : 'sec') + '" data-a="demo">' + (p.demo ? L('Supprimer les exemples', 'Remove samples') : L('Remplir avec des exemples', 'Fill with samples')) + '</button></section>');
 }
 function pageCompte(s) {
   return tete(L('Mon compte', 'My account'), esc(s.nom) + ' · ' + L(ROLES[s.role].fr, ROLES[s.role].en)) + '<form class="carte pile" data-f="mdp" novalidate><h2>' + L('Changer mon mot de passe', 'Change my password') + '</h2>' + champ('ancien', L('Mot de passe actuel', 'Current password'), { val: '', type: 'password' }) + champ('nouveau', L('Nouveau mot de passe', 'New password'), { val: '', type: 'password', aide: L('8 caractères minimum.', '8 characters minimum.') }) + '<button class="btn" type="submit">' + L('Enregistrer', 'Save') + '</button></form>';
@@ -736,7 +770,7 @@ function demoRemplir(ids) {
   var d0 = new Date(now.getFullYear(), now.getMonth() - 3, 1), debut = moisDe(d0), le = [], lp = [];
   def.forEach(function (x) { var p = pr[x[0]], naiss = isoJ(new Date(now.getFullYear() - x[2], 0, 1)); le.push({ id: uid(), parentId: p.id, nom: p.nom, prenoms: x[1], naissance: naiss, sexe: x[3], poste: x[4], pied: 'Droit', ecole: '', sante: '', urgence: { nom: p.prenoms, tel: p.tel }, photo: '', cat: catAge(naiss), debut: debut, statut: 'actif', cree: d0.toISOString(), demo: true }); });
   var tout = parents().concat(pr); ecrire(K.par, tout); ecrire(K.enf, enfants().concat(le));
-  le.forEach(function (e, i) { var tousMois = moisEntre(debut, mc); tousMois.slice(0, tousMois.length - def[i][5]).forEach(function (m, j) { var d = new Date(+m.slice(0, 4), +m.slice(5) - 1, 2 + (i % 10)); if (d > now) d = now; lp.push({ id: uid(), enfantId: e.id, parentId: e.parentId, mois: m, montant: tarifDe(e), moyen: MOYENS[i % 4].nom, tel: '', ref: MOYENS[i % 4].pre + (100000 + i * 10 + j), date: d.toISOString(), st: 'ok', par: 'parent', mode: 'mobile', demo: true }); }); });
+  le.forEach(function (e, i) { var tousMois = moisEntre(debut, mc); tousMois.slice(0, tousMois.length - def[i][5]).forEach(function (m, j) { var d = new Date(+m.slice(0, 4), +m.slice(5) - 1, 2 + (i % 10)); if (d > now) d = now; lp.push({ id: uid(), enfantId: e.id, parentId: e.parentId, mois: m, montant: prixDu(e, m), moyen: MOYENS[i % 4].nom, tel: '', ref: MOYENS[i % 4].pre + (100000 + i * 10 + j), date: d.toISOString(), st: 'ok', par: 'parent', mode: 'mobile', demo: true }); }); });
   ecrire(K.pay, paiements().concat(lp));
   var se = [], pre = presences(), ev = evals();
   for (var k = -6; k <= 5; k++) { var d = new Date(); d.setDate(d.getDate() + k * 3); se.push({ id: uid(), date: isoJ(d), heure: '16:00', cat: '', type: k % 4 === 3 ? 'match' : 'entrainement', titre: 'Entraînement', lieu: 'Stade du centre', adv: k % 4 === 3 ? 'AS Voisins' : '', demo: true }); }
@@ -761,6 +795,7 @@ function versEspace() { var a = acteur(); return !a ? '#/' : a.t === 'parent' ? 
 function vueCourante() {
   var r = route(), a = acteur();
   if (SES && !a) setSes(null);
+  if (EN_LIGNE) { var vp = vuePlat(r); if (vp !== null) return vp; }
   if (r.a === 'conditions') return vueConditions();
   if (r.a === 'inscription') { if (!S.insc || S.insc.mode !== 'new') S.insc = nouvelleInsc('new'); return vueInscription(); }
   if (r.a === 'parent') {
@@ -775,12 +810,12 @@ function vueCourante() {
   return vueAccueil();
 }
 function rendre(garder) {
-  var y = window.scrollY, h = vueCourante();
+  majMoyens(); var y = window.scrollY, h = vueCourante();
   if (h === '') return;
   SALE = false; APP.innerHTML = h + (S.recu ? modaleRecu() : '') + (S.esp ? modaleEspeces() : '');
   document.body.classList.toggle('avec-lat', !!APP.querySelector('.lat'));
   majRetour(); document.title = tr(params().nom);
-  window.scrollTo(0, garder ? y : 0);
+  window.scrollTo(0, garder ? y : 0); dessinerQr();
 }
 function modaleRecu() {
   var t = S.recu.split('|'), lot = lotsDe(function (p) { return p.ref === t[0] && p.enfantId === t[1]; })[0];
@@ -792,7 +827,7 @@ function majRetour() {
   b.hidden = h === '#/' || h === '#' || h === '#/parent' || h === versEspace() || S.pile.length < 2;
 }
 function csv() {
-  var lignes = [['Date', 'Enfant', 'Mois', 'Moyen', 'Montant', 'Reference']].concat(paiements().filter(function (p) { var e = S.filtre.ycat && enfantDe(p.enfantId); return (!S.filtre.pm || p.date.slice(0, 7) === S.filtre.pm) && (!S.filtre.ycat || (e && e.cat === S.filtre.ycat)); }).map(function (p) { return [p.date.slice(0, 10), nomE(enfantDe(p.enfantId)), p.mois, p.moyen, p.montant, p.ref]; }));
+  var lignes = [['Date', 'Enfant', 'Mois', 'Moyen', 'Montant', 'Reference']].concat(paiements().filter(function (p) { var e = S.filtre.ycat && enfantDe(p.enfantId); return p.st === 'ok' && (!S.filtre.pm || p.date.slice(0, 7) === S.filtre.pm) && (!S.filtre.ycat || (e && e.cat === S.filtre.ycat)); }).map(function (p) { return [p.date.slice(0, 10), nomE(enfantDe(p.enfantId)), p.mois, p.moyen, p.montant, p.ref]; }));
   var txt = '\ufeff' + lignes.map(function (l) { return l.map(function (c) { c = String(c); if (/^[=+\-@]/.test(c)) c = "'" + c; return '"' + c.replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'paiements-' + isoJ() + '.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
@@ -886,10 +921,11 @@ document.addEventListener('submit', function (ev) {
     tentatives.n = 0; setSes({ t: nom === 'login-staff' ? 'staff' : 'parent', id: u.id }); S.modal = null; S.erreur = {}; if (nom === 'login-staff') log(L('Connexion', 'Sign-in')); return vers(versEspace());
   }
   if (nom === 'payer') {
-    var e = enfantDe(f.eid), imp = impayesDe(e), sel = (S.filtre.pmois || imp).filter(function (m) { return imp.indexOf(m) >= 0; });
+    var e = enfantDe(f.eid), att = enValidation(f.eid), imp = impayesDe(e).filter(function (m) { return !att[m]; }), sel = (S.filtre.pmois || imp).filter(function (m) { return imp.indexOf(m) >= 0; });
     if (!sel.length) return; if (!telOk(f.momo)) { S.erreur = { momo: L('Saisissez un numéro à 10 chiffres.', 'Enter a 10-digit number.') }; S.filtre.ptel = f.momo; return rendre(true); }
     if (PAYMODE !== 'demo') return toast(L('Le paiement réel n’est pas encore activé.', 'Real payment is not enabled yet.'));
-    var ref = encaisser(e, sel, S.filtre.pmoy || 'orange', telFmt(f.momo), 'parent'); S.erreur = {}; S.filtre.pmois = null; S.filtre.ptel = ''; S.recu = ref + '|' + e.id; return rendre(true);
+    if (EN_LIGNE && !String(f.tx || '').trim()) return toast(L('Indiquez la référence reçue par SMS.', 'Enter the reference received by SMS.'));
+    var ref = encaisser(e, sel, moyenDe(S.filtre.pmoy).id, telFmt(f.momo), 'parent', (f.tx || '').trim()); S.erreur = {}; S.filtre.pmois = null; S.filtre.ptel = ''; if (EN_LIGNE) toast(L('Envoyé au club pour validation.', 'Sent to the club for confirmation.')); else S.recu = ref + '|' + e.id; return rendre(true);
   }
   if (nom === 'especes') {
     var e3 = enfantDe(f.eid); if (!e3) { S.erreur = { esp: L('Choisissez un enfant.', 'Choose a child.') }; return rendre(true); }
@@ -921,8 +957,160 @@ document.addEventListener('submit', function (ev) {
   }
   if (nom === 'params') {
     var tr = {}; CATS.forEach(function (c) { if (+f['t_' + c] > 0) tr[c] = +f['t_' + c]; });
-    majParams(function (p) { p.nom = f.nom.trim() || p.nom; p.tel = f.tel.trim(); p.adresse = f.adresse.trim(); p.tarif = Math.max(0, +f.tarif || 0); p.jourLimite = Math.min(28, Math.max(1, +f.jour || 5)); p.tarifs = tr; });
+    majParams(function (p) { p.nom = f.nom.trim() || p.nom; p.tel = f.tel.trim(); p.adresse = f.adresse.trim(); p.tarif = Math.max(0, +f.tarif || 0); p.premier = String(f.premier).trim() === '' ? '' : Math.max(0, +f.premier || 0); p.jourLimite = Math.min(28, Math.max(1, +f.jour || 5)); p.tarifs = tr; p.premiers = {}; CATS.forEach(function (c) { var v = String(f['i_' + c] == null ? '' : f['i_' + c]).trim(); if (v !== '') p.premiers[c] = Math.max(0, +v || 0); }); });
     log(L('Paramètres modifiés', 'Settings changed')); rendre(true); return toast(L('Paramètres enregistrés.', 'Settings saved.'));
+  }
+});
+
+/* ====== PLATEFORME MULTI-CLUBS (mode en ligne) ====== */
+var CREA = null; /* données de l'espace créateur */
+function lienClub() { return location.origin + location.pathname + '?c=' + CLUB.code; }
+function logoClub() { var l = params().logo; return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(l) ? '<img class="logoimg" src="' + l + '" alt="">' : BALLON; }
+function choisirClub(code) { try { if (code) localStorage.setItem('fa_club', code); else localStorage.removeItem('fa_club'); } catch (e) {} garderJeton(null); setSes(null); location.href = location.pathname + (code ? '?c=' + code : '') + '#/'; if (location.search === (code ? '?c=' + code : '')) location.reload(); }
+function chercherClub(code) { return appel('/rest/v1/rpc/fa_club_public', { m: 'POST', jeton: null, corps: { p_code: code } }); }
+function majMoyens() {
+  if (!EN_LIGNE) return; var num = {}; (params().moyens || []).forEach(function (m) { num[m.id] = m; });
+  MOYENS = MOYENS_BASE.filter(function (m) { return num[m.id] && num[m.id].numero; }).map(function (m) { return { id: m.id, nom: m.nom, pre: m.pre, col: m.col, ab: m.ab, numero: num[m.id].numero, titulaire: num[m.id].titulaire || '' }; });
+}
+function pagePublique(corps) { return '<div class="pub"><header class="nav"><a class="logo" href="#/">' + BALLON + '<span>Académie Foot</span></a>' + outils() + '</header><main class="insc">' + corps + '</main></div>'; }
+function vuePlat(r) {
+  if (r.a === 'createur') return vueCreateur(r.b);
+  if (r.a === 'nouveau-club') return vueNouveauClub();
+  if (!CLUB) return pagePublique('<h1>' + L('Votre académie de football en ligne', 'Your football academy online') + '</h1>' +
+    '<form class="carte pile" data-f="x-code" novalidate><h2>' + L('Parent ou équipe : rejoindre mon club', 'Parent or staff: join my club') + '</h2>' + champ('code', L('Code du club', 'Club code'), { val: '' }) + '<button class="btn or" type="submit">' + L('Continuer', 'Continue') + '</button></form>' +
+    '<div class="carte pile"><h2>' + L('Vous dirigez un centre ?', 'Do you run a centre?') + '</h2><a class="btn" href="#/nouveau-club">' + L('Inscrire mon centre', 'Register my centre') + '</a></div><p class="petit"><a href="#/createur">' + L('Espace créateur', 'Creator area') + '</a></p>');
+  if (CLUB.statut !== 'actif') return pagePublique('<div class="carte pile"><h1>' + esc(CLUB.nom) + '</h1><p class="alerte">' + (CLUB.statut === 'attente' ? L('Ce centre est en attente de validation. Son espace s’ouvrira dès qu’il sera activé.', 'This centre is awaiting approval. Its area opens once activated.') : L('L’espace de ce centre est suspendu. Le responsable doit contacter l’administrateur.', 'This centre’s area is suspended. Its manager must contact the administrator.')) + '</p><button class="btn" data-a="x-recharger">' + L('Vérifier à nouveau', 'Check again') + '</button><button class="btn neutre" data-a="x-changer">' + L('Changer de club', 'Change club') + '</button></div>');
+  return null;
+}
+function vueNouveauClub() {
+  return pagePublique('<h1>' + L('Inscrire mon centre', 'Register my centre') + '</h1><form class="carte pile" data-f="x-club" novalidate>' +
+    champ('nom', L('Nom du centre', 'Centre name'), { val: '' }) + champ('code', L('Code court du club (3 à 12 lettres ou chiffres)', 'Short club code (3 to 12 letters or digits)'), { val: '', ph: 'etoile225' }) +
+    champ('responsable', L('Nom du responsable', 'Manager name'), { val: '' }) + champ('tel', L('Téléphone (10 chiffres)', 'Phone (10 digits)'), { val: '', type: 'tel' }) +
+    champ('ident', L('Votre identifiant de connexion', 'Your username'), { val: '' }) + champ('mdp', L('Mot de passe (8 caractères minimum)', 'Password (8 characters minimum)'), { val: '', type: 'password' }) +
+    '<button class="btn or" type="submit">' + L('Envoyer ma demande', 'Send my request') + '</button><a class="lien" href="#/">← ' + L('Retour', 'Back') + '</a></form>');
+}
+/* ---- côté club ---- */
+function enAttente() { return paiements().filter(function (p) { return p.st === 'attente'; }); }
+function lotsAttente() { var o = {}, l = []; enAttente().forEach(function (p) { var k = p.ref + '|' + p.enfantId; if (!o[k]) { o[k] = { k: k, p: p, mois: [] }; l.push(o[k]); } o[k].mois.push(p.mois); }); return l; }
+function blocAValider(s) {
+  if (!EN_LIGNE || (s.role !== 'proprietaire' && s.role !== 'comptabilite')) return '';
+  var l = lotsAttente(); if (!l.length) return '';
+  return '<section class="carte pile"><h2>' + L('Paiements à valider', 'Payments to confirm') + ' (' + l.length + ')</h2><p class="petit sous">' + L('Vérifiez que l’argent est bien arrivé sur votre numéro avant de valider.', 'Check the money reached your number before confirming.') + '</p>' + l.map(function (x) {
+    var e = enfantDe(x.p.enfantId); return '<div class="ligne entre ev"><span><b>' + esc(nomE(e)) + '</b> · ' + x.mois.map(moisLib).join(', ') + '<br><span class="petit sous">' + esc(x.p.moyen) + ' · ' + L('depuis le ', 'from ') + esc(x.p.tel) + ' · ' + L('référence : ', 'reference: ') + '<b>' + esc(x.p.tx || '—') + '</b></span></span><span class="ligne"><b>' + fcfa(e ? totalDu(e, x.mois) : 0) + '</b><button class="btn or petit" data-a="x-valider" data-v="' + x.k + '">' + L('Valider', 'Confirm') + '</button><button class="btn danger petit" data-a="x-refuser" data-v="' + x.k + '">' + L('Refuser', 'Reject') + '</button></span></div>';
+  }).join('') + '</section>';
+}
+function blocClub() {
+  var p = params(), num = {}; (p.moyens || []).forEach(function (m) { num[m.id] = m; });
+  return '<section class="carte pile"><h2>' + L('Lien d’inscription des parents', 'Parents’ sign-up link') + '</h2><p><b>' + esc(lienClub()) + '</b><br>' + L('Code du club : ', 'Club code: ') + '<b>' + esc(CLUB.code) + '</b></p><div id="qr" data-lien="' + esc(lienClub()) + '"></div><div class="ligne"><button class="btn sec" data-a="x-copier">' + L('Copier le lien', 'Copy link') + '</button><a class="btn or" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(L('Inscrivez votre enfant à ', 'Enrol your child at ') + p.nom + ' : ' + lienClub()) + '">' + L('Partager sur WhatsApp', 'Share on WhatsApp') + '</a></div></section>' +
+    '<section class="carte pile"><h2>' + L('Logo du club', 'Club logo') + '</h2><div class="ligne">' + logoClub() + '<input type="file" accept="image/png,image/jpeg" data-a="x-logo" aria-label="Logo"></div></section>' +
+    '<form class="carte pile" data-f="x-moyens" novalidate><h2>' + L('Vos numéros de paiement', 'Your payment numbers') + '</h2><p class="petit sous">' + L('Les parents paient directement sur ces numéros. Laissez vide ceux que vous n’utilisez pas.', 'Parents pay straight to these numbers. Leave unused ones empty.') + '</p>' +
+    MOYENS_BASE.map(function (m) { var v = num[m.id] || {}; return '<div class="ch2">' + champ('n_' + m.id, m.nom + ' · ' + L('numéro', 'number'), { val: v.numero || '', type: 'tel' }) + champ('h_' + m.id, m.nom + ' · ' + L('nom du titulaire', 'account name'), { val: v.titulaire || '' }) + '</div>'; }).join('') + '<button class="btn or" type="submit">' + L('Enregistrer', 'Save') + '</button></form>';
+}
+function dessinerQr() {
+  var z = document.getElementById('qr'); if (!z) return;
+  function faire() { if (window.QRCode && z.isConnected && !z.firstChild) new QRCode(z, { text: z.getAttribute('data-lien'), width: 180, height: 180 }); }
+  if (window.QRCode) return faire();
+  var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; s.onload = function () { z = document.getElementById('qr'); if (z) faire(); }; document.head.appendChild(s);
+}
+/* ---- espace créateur ---- */
+function chargerCreateur() {
+  function get(c) { return appel(c); }
+  return frais().then(function () { return appel('/rest/v1/rpc/fa_est_createur', { m: 'POST', corps: {} }); }).then(function (ok) {
+    if (!ok) throw new Error(L('Ce compte n’est pas le créateur.', 'This account is not the creator.'));
+    return Promise.all([get('/rest/v1/fa_clubs?select=*&order=cree.desc'), get('/rest/v1/fa_reglements?select=*'), appel('/rest/v1/rpc/fa_stats', { m: 'POST', corps: {} })]);
+  }).then(function (d) { CREA = { clubs: d[0], regl: d[1], stats: {} }; d[2].forEach(function (s) { CREA.stats[s.club] = s; }); });
+}
+function moisDusClub(c) {
+  if (!c.debut || !c.abonnement) return []; var payes = {}; CREA.regl.forEach(function (r) { if (r.club === c.id) payes[r.mois] = 1; });
+  return moisEntre(c.debut.slice(0, 7), moisDe()).filter(function (m) { return !payes[m]; });
+}
+function msgClub(c, n) { return L('Bonjour ' + (c.responsable || '') + ', l’abonnement de ' + c.nom + ' reste à régler : ' + fcfa(n * c.abonnement) + ' (' + n + ' mois). Merci !', 'Hello ' + (c.responsable || '') + ', ' + c.nom + '’s subscription is due: ' + fcfa(n * c.abonnement) + ' (' + n + ' month(s)). Thank you!'); }
+function vueCreateur(mode) {
+  if (!CREA) return pagePublique('<h1>' + L('Espace créateur', 'Creator area') + '</h1><form class="carte pile" data-f="x-crea" novalidate>' + champ('email', L('Votre e-mail', 'Your e-mail'), { val: '' }) + champ('mdp', L('Mot de passe', 'Password'), { val: '', type: 'password' }) + (mode === 'premiere' ? champ('secret', L('Code secret (dans le fichier SQL)', 'Secret code (in the SQL file)'), { val: '' }) : '') + '<button class="btn or" type="submit">' + (mode === 'premiere' ? L('Créer mon compte créateur', 'Create my creator account') : L('Se connecter', 'Sign in')) + '</button>' + (mode === 'premiere' ? '' : '<a class="lien" href="#/createur/premiere">' + L('Première utilisation', 'First use') + '</a>') + '<a class="lien" href="#/">← ' + L('Retour', 'Back') + '</a></form>');
+  var cl = CREA.clubs, mc = moisDe(), du = cl.filter(function (c) { return moisDusClub(c).length; }), filtre = S.filtre.cre || '';
+  var totDu = du.reduce(function (t, c) { return t + moisDusClub(c).length * c.abonnement; }, 0), somme = function (m) { return CREA.regl.filter(function (r) { return !m || r.date.slice(0, 7) === m; }).reduce(function (t, r) { return t + r.montant; }, 0); };
+  var nb = function (s) { return cl.filter(function (c) { return c.statut === s; }).length; }, tot = function (k) { return cl.reduce(function (t, c) { return t + ((CREA.stats[c.id] || {})[k] || 0); }, 0); };
+  var mois = derniersMois(6), vus = cl.filter(function (c) { return !filtre || (filtre === 'du' ? moisDusClub(c).length : c.statut === filtre); });
+  var lib = { attente: [L('En attente', 'Pending'), 'b-wr'], actif: [L('Actif', 'Active'), 'b-ok'], suspendu: [L('Suspendu', 'Suspended'), 'b-ko'] };
+  return '<div class="pub"><header class="nav"><a class="logo" href="#/createur">' + BALLON + '<span>' + L('Espace créateur', 'Creator area') + '</span></a><div class="ligne"><button class="btn sec petit" data-a="x-actualiser">' + L('Actualiser', 'Refresh') + '</button><button class="btn sec petit" data-a="x-sortir">' + L('Se déconnecter', 'Sign out') + '</button></div></header><main class="insc large pile">' +
+    '<div class="kpis">' + kpi(cl.length, L('Centres inscrits', 'Centres')) + kpi(nb('actif'), L('Actifs', 'Active')) + kpi(nb('attente'), L('À valider', 'To approve')) + kpi(nb('suspendu'), L('Suspendus', 'Suspended')) + kpi(fcfa(somme(mc)), L('Reçu ce mois', 'Received this month')) + kpi(fcfa(somme('')), L('Reçu au total', 'Total received')) + kpi(fcfa(totDu), L('On vous doit', 'Owed to you'), totDu ? 'ko' : '') + kpi(tot('enfants'), L('Enfants', 'Children')) + kpi(tot('parents'), L('Parents', 'Parents')) + '</div>' +
+    '<section class="carte pile"><h2>' + L('Vos revenus, 6 derniers mois', 'Your income, last 6 months') + '</h2>' + colonnes(mois.map(function (m) { return new Date(m + '-15').toLocaleDateString(LANG === 'en' ? 'en-GB' : 'fr-FR', { month: 'short' }); }), mois.map(somme)) + '</section>' +
+    '<div class="ligne filtres"><select data-a="x-filtre" aria-label="Filtre">' + [['', L('Tous les centres', 'All centres')], ['attente', L('À valider', 'To approve')], ['du', L('Ceux qui doivent', 'Who owe')], ['actif', L('Actifs', 'Active')], ['suspendu', L('Suspendus', 'Suspended')]].map(function (o) { return '<option value="' + o[0] + '"' + (filtre === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' + (du.length ? '<button class="btn or" data-a="x-relancer-tous">' + L('Relancer tous ceux qui doivent', 'Remind all who owe') + ' (' + du.length + ')</button>' : '') + '</div>' +
+    (vus.length ? vus.map(function (c) {
+      var n = moisDusClub(c).length, st = CREA.stats[c.id] || {}, d = (c.tel || '').replace(/\D/g, '').replace(/^225/, '');
+      return '<section class="carte pile club"><div class="ligne entre"><div><h3>' + esc(c.nom) + ' <span class="badge ' + lib[c.statut][1] + '">' + lib[c.statut][0] + '</span></h3><p class="petit sous">' + esc(c.code) + ' · ' + esc(c.responsable || '') + ' · ' + esc(c.tel || '') + '<br>' + (st.enfants || 0) + L(' enfants · ', ' children · ') + (st.parents || 0) + ' parents · ' + fcfa(c.abonnement) + L(' par mois', ' per month') + (c.relance ? ' · ' + L('relancé le ', 'reminded ') + dateLib(c.relance) : '') + '</p></div><b style="color:' + (n ? 'var(--ko)' : 'var(--ok)') + '">' + (n ? L('Doit ', 'Owes ') + fcfa(n * c.abonnement) : L('À jour', 'Up to date')) + '</b></div><div class="ligne">' +
+        (c.statut !== 'actif' ? '<button class="btn or petit" data-a="x-activer" data-v="' + c.id + '">' + L('Activer', 'Activate') + '</button>' : '<button class="btn danger petit" data-a="x-suspendre" data-v="' + c.id + '">' + L('Suspendre', 'Suspend') + '</button>') +
+        '<button class="btn sec petit" data-a="x-tarif" data-v="' + c.id + '">' + L('Fixer le tarif', 'Set price') + '</button>' + (n ? '<button class="btn sec petit" data-a="x-encaisser" data-v="' + c.id + '">' + L('Marquer 1 mois payé', 'Mark 1 month paid') + '</button><button class="btn sec petit" data-a="x-relancer" data-v="' + c.id + '">' + L('Relancer', 'Remind') + '</button><a class="btn sec petit" target="_blank" rel="noopener" href="https://wa.me/225' + d + '?text=' + encodeURIComponent(msgClub(c, n)) + '">WhatsApp</a>' : '') + '</div></section>';
+    }).join('') : '<p class="carte vide">' + L('Aucun centre ici.', 'No centre here.') + '</p>') + '</main></div>';
+}
+function majClub(id, champs) { return appel('/rest/v1/fa_clubs?id=eq.' + id, { m: 'PATCH', corps: champs, prefer: 'return=minimal' }); }
+function apresCrea() { return chargerCreateur().then(function () { rendre(true); }); }
+
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-a^="x-"]'); if (!t || t.tagName === 'SELECT' || t.tagName === 'INPUT') return;
+  var a = t.getAttribute('data-a'), v = t.getAttribute('data-v'), c = CREA && CREA.clubs.filter(function (x) { return x.id === v; })[0];
+  if (a === 'x-changer') return choisirClub('');
+  if (a === 'x-recharger') return location.reload();
+  if (a === 'x-copier') return navigator.clipboard && navigator.clipboard.writeText(lienClub()).then(function () { toast(L('Lien copié.', 'Link copied.')); });
+  if (a === 'x-valider' || a === 'x-refuser') {
+    if (a === 'x-refuser' && !confirm(L('Refuser ce paiement ?', 'Reject this payment?'))) return;
+    var q = v.split('|'), l = paiements().filter(function (p) { return !(a === 'x-refuser' && p.st === 'attente' && p.ref === q[0] && p.enfantId === q[1]); });
+    if (a === 'x-valider') l.forEach(function (p) { if (p.st === 'attente' && p.ref === q[0] && p.enfantId === q[1]) { var e = enfantDe(p.enfantId); p.st = 'ok'; if (e) p.montant = prixDu(e, p.mois); } });
+    ecrire(K.pay, l); log((a === 'x-valider' ? L('Paiement validé : ', 'Payment confirmed: ') : L('Paiement refusé : ', 'Payment rejected: ')) + nomE(enfantDe(q[1]))); return rendre(true);
+  }
+  if (a === 'x-sortir') { garderJeton(null); CREA = null; return rendre(); }
+  if (a === 'x-actualiser') return tache(apresCrea);
+  if (a === 'x-activer') {
+    var prix = prompt(L('Abonnement mensuel de ce centre (F CFA) :', 'Monthly subscription for this centre (F CFA):'), c.abonnement || ''); if (prix === null) return;
+    return tache(function () { return majClub(v, { statut: 'actif', abonnement: Math.max(0, parseInt(prix, 10) || 0), debut: c.debut || isoJ() }).then(apresCrea); });
+  }
+  if (a === 'x-suspendre') { if (!confirm(L('Suspendre ', 'Suspend ') + c.nom + ' ?')) return; return tache(function () { return majClub(v, { statut: 'suspendu' }).then(apresCrea); }); }
+  if (a === 'x-tarif') { var pr = prompt(L('Nouvel abonnement mensuel (F CFA) :', 'New monthly subscription (F CFA):'), c.abonnement); if (pr === null) return; return tache(function () { return majClub(v, { abonnement: Math.max(0, parseInt(pr, 10) || 0) }).then(apresCrea); }); }
+  if (a === 'x-encaisser') { var m = moisDusClub(c)[0]; if (!m || !confirm(c.nom + ' : ' + moisLib(m) + ', ' + fcfa(c.abonnement) + ' ?')) return; return tache(function () { return appel('/rest/v1/fa_reglements', { m: 'POST', corps: { club: v, mois: m, montant: c.abonnement }, prefer: 'return=minimal' }).then(apresCrea); }); }
+  if (a === 'x-relancer' || a === 'x-relancer-tous') {
+    var cibles = a === 'x-relancer' ? [c] : CREA.clubs.filter(function (x) { return moisDusClub(x).length; });
+    return tache(function () { return Promise.all(cibles.map(function (x) { return majClub(x.id, { relance: isoJ() }); })).then(apresCrea).then(function () { toast(cibles.length + L(' rappel(s) affiché(s) chez les centres.', ' reminder(s) shown to centres.')); }); });
+  }
+});
+document.addEventListener('change', function (ev) {
+  var t = ev.target, a = t.getAttribute && t.getAttribute('data-a');
+  if (a === 'x-filtre') { S.filtre.cre = t.value; return rendre(true); }
+  if (a === 'x-logo' && t.files[0]) {
+    var img = new Image(), url = URL.createObjectURL(t.files[0]);
+    img.onload = function () { var c = document.createElement('canvas'), k = Math.min(1, 256 / Math.max(img.width, img.height)); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); majParams(function (p) { p.logo = c.toDataURL('image/png'); }); rendre(true); toast(L('Logo enregistré.', 'Logo saved.')); };
+    img.onerror = function () { toast(L('Image illisible.', 'Unreadable image.')); }; img.src = url;
+  }
+});
+document.addEventListener('submit', function (ev) {
+  var form = ev.target, nom = form.getAttribute('data-f'); if (!nom || nom.indexOf('x-') !== 0) return;
+  var f = lireChamps(form);
+  if (nom === 'x-code') { var code = f.code.trim().toLowerCase(); if (!code) return; return tache(function () { return chercherClub(code).then(function (c) { if (!c) return toast(L('Code inconnu.', 'Unknown code.')); choisirClub(c.code); }); }); }
+  if (nom === 'x-moyens') {
+    var l = MOYENS_BASE.map(function (m) { return { id: m.id, numero: f['n_' + m.id].trim(), titulaire: f['h_' + m.id].trim() }; }).filter(function (m) { return m.numero; });
+    majParams(function (p) { p.moyens = l; }); rendre(true); return toast(L('Numéros enregistrés.', 'Numbers saved.'));
+  }
+  if (nom === 'x-club') {
+    var k = f.code.trim().toLowerCase();
+    if (!f.nom.trim() || !f.responsable.trim() || !f.ident.trim()) return toast(L('Remplissez tous les champs.', 'Fill in every field.'));
+    if (!/^[a-z0-9]{3,12}$/.test(k)) return toast(L('Code : 3 à 12 lettres ou chiffres, sans espace ni accent.', 'Code: 3 to 12 letters or digits.'));
+    if (!telOk(f.tel)) return toast(L('Téléphone à 10 chiffres.', '10-digit phone.')); if (f.mdp.length < 8) return toast(L('8 caractères minimum.', '8 characters minimum.'));
+    return tache(function () {
+      return chercherClub(k).then(function (c) {
+        if (c) throw new Error(L('Ce code est déjà pris.', 'This code is taken.'));
+        CLUB = { code: k };
+        return creerCompte(emailStaff(f.ident), f.mdp).then(function (j) { return appel('/rest/v1/rpc/fa_inscrire_club', { m: 'POST', jeton: j.access_token, corps: { p_nom: f.nom.trim(), p_code: k, p_tel: telFmt(f.tel), p_responsable: f.responsable.trim(), p_ident: ident(f.ident) } }); }).then(function () { choisirClub(k); }, function (e) { CLUB = null; throw e; });
+      });
+    });
+  }
+  if (nom === 'x-crea') {
+    var email = f.email.trim().toLowerCase(); if (!email || f.mdp.length < 8) return toast(L('E-mail et mot de passe (8 caractères minimum).', 'E-mail and password (8 characters minimum).'));
+    return tache(function () {
+      var secret = f.secret;
+      return (secret != null ? creerCompte(email, f.mdp) : connecter(email, f.mdp)).then(function (j) {
+        garderJeton(j); setSes(null);
+        return secret != null ? appel('/rest/v1/rpc/fa_devenir_createur', { m: 'POST', corps: { secret: secret.trim() } }) : null;
+      }).then(chargerCreateur).then(function () { vers('#/createur'); }, function (e) { garderJeton(null); throw e; });
+    });
   }
 });
 
@@ -945,7 +1133,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   /* Chaque nouvelle ouverture de l'application revient à la page d'accueil, sans session ouverte. Actualiser la page ne déconnecte pas. */
   function accueilNeuf() {
     try { if (sessionStorage.getItem('fa_ouvert')) return; sessionStorage.setItem('fa_ouvert', '1'); } catch (e) { return; }
-    sortir(); setSes(null); if (location.hash && location.hash !== '#/') location.replace('#/');
+    if (/^#\/(createur|nouveau-club|inscription)/.test(location.hash)) return; if (EN_LIGNE && !JETON && !SES) return; sortir(); setSes(null); if (location.hash && location.hash !== '#/') location.replace('#/');
   }
   /* Compte propriétaire prêt à l'emploi, mode local seulement. Ce mot de passe est visible dans le code : à changer dans « Mon compte » avant l'usage officiel. */
   function proprietaireAuto() {
@@ -953,11 +1141,11 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var id = uid(); l.push({ id: id, nom: 'Propriétaire', ident: ident('proprietaire'), role: 'proprietaire', mdpH: hacher('Ballon-3095-Foot', id), actif: true, cree: new Date().toISOString() }); ecrire(K.eq, l);
   }
   function demarrer() { if (!EN_LIGNE) { proprietaireAuto(); exemplesAuto(); } if ((!location.hash || location.hash === '#/') && acteur()) location.replace(versEspace()); rendre(); }
-  accueilNeuf();
+  if (!EN_LIGNE) accueilNeuf();
   if (!EN_LIGNE) demarrer();
   else {
     APP.innerHTML = '<p class="vide">' + L('Chargement…', 'Loading…') + '</p>';
-    var charger = function () { tirer().then(function () { demarrer(); setInterval(actualiser, 30000); document.addEventListener('visibilitychange', function () { if (!document.hidden) actualiser(); }); }, function (e) { APP.innerHTML = '<div class="vide"><p>' + L('Connexion au serveur impossible.', 'Cannot reach the server.') + '</p><p class="petit">' + esc(e.message) + '</p><button class="btn" id="reessai">' + L('Réessayer', 'Retry') + '</button></div>'; document.getElementById('reessai').onclick = charger; }); };
+    var charger = function () { tirer().then(function () { accueilNeuf(); demarrer(); setInterval(actualiser, 30000); document.addEventListener('visibilitychange', function () { if (!document.hidden) actualiser(); }); }, function (e) { APP.innerHTML = '<div class="vide"><p>' + L('Connexion au serveur impossible.', 'Cannot reach the server.') + '</p><p class="petit">' + esc(e.message) + '</p><button class="btn" id="reessai">' + L('Réessayer', 'Retry') + '</button></div>'; document.getElementById('reessai').onclick = charger; }); };
     charger();
   }
   if ('serviceWorker' in navigator && /^(https:|http:\/\/localhost|http:\/\/127\.)/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(function () {});
